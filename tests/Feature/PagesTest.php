@@ -117,4 +117,21 @@ class PagesTest extends TestCase
     {
         $this->get('/app/inbox')->assertRedirect('/masuk');
     }
+
+    public function test_bisnis_baru_tanpa_data_bisa_membuka_semua_menu(): void
+    {
+        $this->post('/daftar', ['business' => 'Warung Baru', 'workspace' => 'Warung Baru', 'name' => 'Nita', 'email' => 'nita@uji.test', 'password' => 'rahasia123', 'password_confirmation' => 'rahasia123'])->assertSessionHasNoErrors();
+        $this->assertAuthenticated();
+        $n = 0;
+        foreach (\Illuminate\Support\Facades\Route::getRoutes() as $x) {
+            if (! in_array('GET', $x->methods(), true) || ! str_starts_with($x->uri(), 'app') || str_contains($x->uri(), '{') || in_array($x->uri(), ['app/simulator/pesan', 'app/inbox/daftar'], true)) {
+                continue;
+            }
+            Tenant::set(null);
+            $s = $this->get('/'.$x->uri())->getStatusCode();
+            $this->assertContains($s, [200, 302], $x->uri().' menjawab '.$s);
+            $n++;
+        }
+        $this->assertGreaterThan(40, $n);
+    }
 }
