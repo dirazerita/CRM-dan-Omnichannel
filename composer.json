@@ -12,6 +12,7 @@
     "license": "proprietary",
     "require": {
         "php": "^8.3",
+        "anthropic-ai/sdk": "^1.25",
         "laravel/framework": "^13.17",
         "laravel/tinker": "^3.0",
         "minishlink/web-push": "^11.0",
