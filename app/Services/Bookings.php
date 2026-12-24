@@ -73,7 +73,7 @@ class Bookings
                 return null;
             }
 
-            return Booking::create($data + ['token' => Str::random(32), 'service_id' => $s->id, 'contact_id' => $contact?->id, 'user_id' => $staff ?: null, 'starts_at' => $start, 'ends_at' => $start->copy()->addMinutes($s->duration + $s->buffer), 'status' => $s->deposit > 0 && empty($data['conversation_id']) ? 'pending' : 'confirmed']);
+            return Booking::create($data + ['token' => Str::random(32), 'service_id' => $s->id, 'contact_id' => $contact?->id, 'user_id' => $staff ?: null, 'starts_at' => $start, 'ends_at' => $start->copy()->addMinutes($s->duration + $s->buffer), 'status' => $data['status'] ?? ($s->deposit > 0 ? 'pending' : 'confirmed')]);
         });
         if (! $b) {
             return null;

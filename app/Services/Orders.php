@@ -17,6 +17,8 @@ use Illuminate\Validation\ValidationException;
 
 class Orders
 {
+    public const SOURCES = ['manual' => 'Dicatat tim', 'chat' => 'Chat', 'toko' => 'Toko', 'whatsapp' => 'Katalog WhatsApp', 'penawaran' => 'Penawaran', 'api' => 'API', 'otomasi' => 'Otomasi', 'impor' => 'Impor', 'marketplace' => 'Marketplace'];
+
     /**
      * @param  list<array{product_id?:?int,name?:string,qty:float|int,price?:float}>  $items
      * @param  array<string,mixed>  $data

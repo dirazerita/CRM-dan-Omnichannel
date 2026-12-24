@@ -167,7 +167,11 @@ class Toolbox
         }
         $b = Bookings::create($s, (string) $a['waktu'], $c->contact, ['conversation_id' => $c->id]);
 
-        return $b ? 'Booking '.$s->name.' tercatat untuk '.waktu($b->starts_at, 'l, j F Y H:i').'.' : 'Waktu itu sudah penuh.';
+        return match (true) {
+            ! $b => 'Waktu itu sudah penuh.',
+            $b->status === 'pending' => 'Jadwal '.$s->name.' '.waktu($b->starts_at, 'l, j F Y H:i').' ditahan sampai uang muka '.rupiah($s->deposit).' dibayar di '.route('public.booking.show', $b->token),
+            default => 'Booking '.$s->name.' tercatat untuk '.waktu($b->starts_at, 'l, j F Y H:i').'.',
+        };
     }
 
     /** Setujui atau tolak tindakan yang menunggu. */

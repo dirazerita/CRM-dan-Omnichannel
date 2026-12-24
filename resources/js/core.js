@@ -117,3 +117,17 @@ export const grafik = (cfg) => ({
         });
     },
 });
+
+/** Menu titik tiga: dibuka di dekat tombolnya dan dijaga tetap di dalam layar. */
+export const menu = () => ({
+    open: false, pos: '',
+    toggle() {
+        this.open = !this.open;
+        if (!this.open) return;
+        this.$nextTick(() => {
+            const b = this.$refs.btn.getBoundingClientRect(), m = this.$refs.menu, w = m.offsetWidth, h = m.offsetHeight;
+            const top = b.bottom + 4 + h > innerHeight ? Math.max(8, b.top - h - 4) : b.bottom + 4;
+            this.pos = `top:${top}px;left:${Math.min(Math.max(8, b.right - w), innerWidth - w - 8)}px;right:auto;bottom:auto`;
+        });
+    },
+});

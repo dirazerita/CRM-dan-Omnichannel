@@ -15,7 +15,7 @@ class Meta
         return [
             'tag' => Models\Tag::orderBy('name')->pluck('name', 'name'), 'user' => Tenant::get()->activeUsers()->pluck('name', 'users.id'), 'team' => Models\Team::orderBy('name')->pluck('name', 'id'), 'priority' => Models\Conversation::PRIORITIES,
             'lifecycle' => Models\LifecycleStage::orderBy('position')->pluck('name', 'id'), 'stage' => Models\Stage::with('pipeline')->orderBy('pipeline_id')->orderBy('position')->get()->mapWithKeys(fn ($s) => [$s->id => $s->pipeline->name.': '.$s->name]),
-            'template' => Models\MessageTemplate::where('status', 'APPROVED')->pluck('name', 'id'), 'flow' => Models\Flow::whereNotNull('graph')->pluck('name', 'id'), 'sequence' => Models\Sequence::pluck('name', 'id'), 'survey' => Models\Survey::pluck('name', 'id'),
+            'template' => Models\MessageTemplate::where('status', 'APPROVED')->pluck('name', 'id'), 'agent' => Models\AiAgent::pluck('name', 'id'), 'flow' => Models\Flow::whereNotNull('graph')->pluck('name', 'id'), 'sequence' => Models\Sequence::pluck('name', 'id'), 'survey' => Models\Survey::pluck('name', 'id'),
             'hours' => ['open' => 'Sedang buka', 'closed' => 'Sedang tutup'], 'sentiment' => ['positif' => 'Positif', 'netral' => 'Netral', 'negatif' => 'Negatif'], 'bool' => ['1' => 'Ya', '0' => 'Tidak'],
             'channel' => collect(ChannelTypes::all())->map(fn ($c) => $c['label']),
         ];

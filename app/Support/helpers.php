@@ -36,6 +36,25 @@ if (! function_exists('angka')) {
     }
 }
 
+if (! function_exists('angka_dari')) {
+    /** Baca angka gaya Indonesia atau Inggris: "Rp 1.250.000,50", "1,250.50", "85000". */
+    function angka_dari(string|int|float|null $v): float
+    {
+        $s = preg_replace('/[^0-9.,\-]/', '', (string) $v);
+        $dot = strrpos($s, '.');
+        $com = strrpos($s, ',');
+        if ($dot !== false && $com !== false) {
+            $s = $com > $dot ? str_replace(['.', ','], ['', '.'], $s) : str_replace(',', '', $s);
+        } elseif ($dot !== false || $com !== false) {
+            $c = $dot !== false ? '.' : ',';
+            // Satu pemisah dengan tepat tiga angka di belakang berarti ribuan.
+            $s = substr_count($s, $c) > 1 || preg_match('/'.preg_quote($c).'\d{3}$/', $s) ? str_replace($c, '', $s) : str_replace($c, '.', $s);
+        }
+
+        return (float) $s;
+    }
+}
+
 if (! function_exists('tz')) {
     function tz(): string
     {
