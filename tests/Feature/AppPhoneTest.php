@@ -160,4 +160,12 @@ class AppPhoneTest extends TestCase
         Switchboard::finish($c->fresh());
         Http::assertSent(fn ($r) => str_contains($r->url(), 'fcm') && ($r['message']['data']['kind'] ?? '') === 'telepon-selesai');
     }
+
+    /** Laravel membagikan variabel \$app ke semua tampilan, jadi penanda layar HP tidak boleh memakai nama itu. */
+    public function test_web_biasa_tidak_tertutup_layar_telepon_hp(): void
+    {
+        $this->demo();
+        $this->as('owner');
+        $this->get('/app')->assertOk()->assertSee('Di browser')->assertDontSee('inset-0 overflow-y-auto pb-10', false);
+    }
 }

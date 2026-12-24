@@ -9,7 +9,7 @@
 </head>
 <body class="bg-panel">
     {{-- Layar telepon di dalam aplikasi Android dan iOS. Dibuka dengan tautan sekali pakai, tanpa menu web. --}}
-    @include('partials.softphone', ['app' => ['call' => $call, 'wa' => $wa, 'pick' => $pick]])
+    @include('partials.softphone', ['diHp' => ['call' => $call, 'wa' => $wa, 'pick' => $pick]])
     <x-brand class="fixed inset-x-0 bottom-2 z-[56] px-3 text-center text-[11px] text-muted" />
     <div x-data="{ list: [] }" x-on:kabar.window="list.push({ id: Date.now() + Math.random(), ...$event.detail }); setTimeout(() => list.shift(), 5000)" class="fixed inset-x-3 top-3 z-[90] space-y-2" role="status"><template x-for="t in list" :key="t.id"><p class="rounded-xl border bg-panel px-4 py-3 font-semibold shadow-lg" :class="t.bad && 'text-bad'" x-text="t.text"></p></template></div>
 </body>
