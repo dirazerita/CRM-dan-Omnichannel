@@ -5,17 +5,25 @@ import UserNotifications
 let MEREK = "Dibuat Oleh : Harindra Darmawan. Powered By Vibetool.Id"
 
 @main struct CrmApp: App {
+    @UIApplicationDelegateAdaptor(Pengantar.self) private var pengantar
     @StateObject private var akun = Akun.ini
     @Environment(\.scenePhase) private var fase
 
     var body: some Scene {
-        WindowGroup { Group { if akun.sesi == nil { LayarMasuk() } else { Utama() } }.environmentObject(akun) }
+        WindowGroup {
+            Group { if akun.sesi == nil { LayarMasuk() } else { Utama() } }.environmentObject(akun)
+                .onOpenURL { u in
+                    guard u.scheme == "crmomni", u.host == "sambung", let q = URLComponents(url: u, resolvingAgainstBaseURL: false)?.queryItems else { return }
+                    let isi = { (n: String) in q.first { $0.name == n }?.value ?? "" }
+                    Arah.ini.sambungan = [isi("s"), isi("k")]
+                }
+        }
             .onChange(of: fase) { _, f in if f == .background { Pemberitahuan.jadwalkan() } }
             .backgroundTask(.appRefresh(Pemberitahuan.id)) { await Pemberitahuan.jadwalkan(); await Pemberitahuan.periksa() }
     }
 }
 
-/// Tanpa layanan push, iOS membangunkan aplikasi berkala untuk menanyakan kabar baru.
+/// Tanpa kunci Apple Push di server, iOS membangunkan aplikasi berkala untuk menanyakan kabar baru.
 enum Pemberitahuan {
     static let id = "id.vibetool.crm.kabar"
 
@@ -30,9 +38,15 @@ enum Pemberitahuan {
         let lama = UserDefaults.standard.array(forKey: "kabar") as? [Int]
         guard let d: DaftarKabar = try? await Akun.ini.ambil("kabar", lama.map { ["after": "\($0[0])", "since": "\($0[1])"] } ?? [:]) else { return }
         UserDefaults.standard.set([max(d.last, 1), d.now], forKey: "kabar")
-        guard lama != nil else { return }
+        guard lama != nil, !UserDefaults.standard.bool(forKey: "push") else { return }
         for c in d.chats { tampil("chat-\(c.id)", c.name, c.text ?? "Pesan baru") }
         for k in d.items where k.read != true { tampil("kabar-\(k.id)", k.title, k.body ?? "") }
+    }
+
+    /// Daftar ke Apple Push hanya bila server ini memang punya kuncinya.
+    @MainActor static func daftar() async {
+        let d: IsianPush? = try? await Akun.ini.ambil("push")
+        if d?.apns == true { UIApplication.shared.registerForRemoteNotifications() } else { UserDefaults.standard.set(false, forKey: "push") }
     }
 
     private static func tampil(_ id: String, _ judul: String, _ isi: String) {
@@ -43,6 +57,7 @@ enum Pemberitahuan {
 
 struct Utama: View {
     @EnvironmentObject var akun: Akun
+    @StateObject private var arah = Arah.ini
     var body: some View {
         TabView {
             NavigationStack { LayarBeranda() }.tabItem { Label("Beranda", systemImage: "house") }
@@ -53,8 +68,11 @@ struct Utama: View {
         }
         .task {
             if !ProcessInfo.processInfo.arguments.contains("-uji-bersih") { _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) }
+            await Pemberitahuan.daftar()
             await Pemberitahuan.periksa()
         }
+        .fullScreenCover(item: $arah.telepon) { LayarTeleponPenuh(tujuan: $0).environmentObject(akun) }
+        .sheet(item: $arah.chat) { t in NavigationStack { LayarChat(id: t.chat, nama: "Chat").toolbar { ToolbarItem(placement: .cancellationAction) { Button("Tutup") { arah.chat = nil } } } }.environmentObject(akun) }
     }
 }
 
@@ -107,6 +125,9 @@ struct LayarMasuk: View {
     @State private var sandi = ""
     @State private var kode = ""
     @State private var butuhKode = false
+    @State private var pakaiKode = false
+    @State private var kodeWeb = ""
+    @ObservedObject private var arah = Arah.ini
     @State private var galat: String?
     @State private var sibuk = false
 
@@ -115,21 +136,25 @@ struct LayarMasuk: View {
             Section { VStack(alignment: .leading, spacing: 6) { Text("CRM Omnichannel").font(.title.bold()); Text("Masuk dengan akun yang sama seperti di web.").foregroundStyle(.secondary) }.listRowBackground(Color.clear).listRowInsets(EdgeInsets()) }
             Section {
                 TextField("Alamat server, misalnya crm.bisnisanda.com", text: $server).keyboardType(.URL).accessibilityIdentifier("server")
-                TextField("Email", text: $email).keyboardType(.emailAddress).textContentType(.username).accessibilityIdentifier("email")
-                SecureField("Kata sandi", text: $sandi).textContentType(.password).accessibilityIdentifier("sandi")
-                if butuhKode { TextField("Kode autentikator", text: $kode).keyboardType(.numberPad).textContentType(.oneTimeCode) }
+                if pakaiKode { TextField("Kode dari web", text: $kodeWeb).accessibilityIdentifier("kode-web") } else {
+                    TextField("Email", text: $email).keyboardType(.emailAddress).textContentType(.username).accessibilityIdentifier("email")
+                    SecureField("Kata sandi", text: $sandi).textContentType(.password).accessibilityIdentifier("sandi")
+                    if butuhKode { TextField("Kode autentikator", text: $kode).keyboardType(.numberPad).textContentType(.oneTimeCode) }
+                }
             }.textInputAutocapitalization(.never).autocorrectionDisabled()
             if let galat { Text(galat).foregroundStyle(.red) }
             Section { Button(sibuk ? "Memeriksa" : "Masuk") { Task { await masuk() } }.frame(maxWidth: .infinity).bold().disabled(sibuk).accessibilityIdentifier("masuk") }
+            Section { Button(pakaiKode ? "Masuk dengan kata sandi" : "Masuk dengan kode atau SSO") { pakaiKode.toggle(); galat = nil } } footer: { if pakaiKode { Text("Di web, buka Profil, bagian Aplikasi HP, lalu tekan Buat kode.") } }
             Section { Merek().listRowBackground(Color.clear) }
         }
+        .onChange(of: arah.sambungan, initial: true) { _, s in if let s, s.count == 2 { server = s[0]; kodeWeb = s[1]; pakaiKode = true; arah.sambungan = nil } }
     }
 
     private func masuk() async {
         guard let a = Akun.alamat(server) else { galat = "Tulis alamat server dengan https, misalnya crm.bisnisanda.com"; return }
-        guard !email.isEmpty, !sandi.isEmpty else { galat = "Isi email dan kata sandi."; return }
+        guard pakaiKode ? !kodeWeb.isEmpty : (!email.isEmpty && !sandi.isEmpty) else { galat = pakaiKode ? "Isi kode dari web." : "Isi email dan kata sandi."; return }
         akun.server = a; sibuk = true; galat = nil
-        do { akun.masuk(try await akun.kirim("masuk", ["email": email.trimmingCharacters(in: .whitespaces), "password": sandi, "code": kode.isEmpty ? nil : kode, "device": String(UIDevice.current.name.prefix(80))])) }
+        do { if pakaiKode { akun.masuk(try await akun.kirim("masuk-kode", ["code": kodeWeb.trimmingCharacters(in: .whitespaces), "device": String(UIDevice.current.name.prefix(80))])) } else { akun.masuk(try await akun.kirim("masuk", ["email": email.trimmingCharacters(in: .whitespaces), "password": sandi, "code": kode.isEmpty ? nil : kode, "device": String(UIDevice.current.name.prefix(80))])) } }
         catch { if (error as? Gagal)?.kode == 428 { butuhKode = true }; galat = error.localizedDescription }
         sibuk = false
     }

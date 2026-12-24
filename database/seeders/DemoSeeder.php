@@ -386,6 +386,7 @@ class DemoSeeder extends Seeder
         $this->phone($contacts, $now);
         $this->goods();
         Models\Visit::create(['user_id' => $this->u['sales']->id, 'contact_id' => $contacts[1]->id, 'purpose' => 'Antar contoh kopi', 'planned_at' => $now->copy()->addDays(1)]);
+        Models\Visit::create(['user_id' => $this->u['owner']->id, 'contact_id' => $contacts[2]->id, 'purpose' => 'Tinjau tempat', 'planned_at' => $now->copy()->subHour(), 'checked_in_at' => $now->copy()->subMinutes(20), 'client_uuid' => (string) \Illuminate\Support\Str::uuid()]);
         foreach (Models\Conversation::where('status', 'resolved')->whereNotNull('last_inbound_at')->latest('id')->limit(12)->get() as $c) {
             \App\Ai\Assist::review($c);
         }

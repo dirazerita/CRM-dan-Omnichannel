@@ -163,6 +163,7 @@ struct LayarKontak: View {
 }
 
 struct LayarDetailKontak: View {
+    @EnvironmentObject var akun: Akun
     var id: Int; var nama: String
     @State private var putar = 0
     var body: some View {
@@ -170,6 +171,7 @@ struct LayarDetailKontak: View {
             List {
                 Section { HStack(spacing: 14) { Avatar(nama: d.name, ukuran: 58); VStack(alignment: .leading, spacing: 3) { Text(d.name).font(.title3.bold()); if let p = d.phone { Text(p).foregroundStyle(.secondary) }; if let e = d.email { Text(e).font(.subheadline).foregroundStyle(.secondary) } } }
                     if let n = d.dial, let u = URL(string: "tel:\(n)") { Link(destination: u) { Label("Telepon", systemImage: "phone") } }
+                    if d.dial != nil, akun.sesi?.can?.calls == true { Button { Arah.ini.telepon = Tujuan(kontak: d.id) } label: { Label("Telepon dengan nomor kantor", systemImage: "phone.circle") } }
                     if let x = d.chats.first { NavigationLink { LayarChat(id: x.id, nama: d.name) } label: { Label("Buka chat", systemImage: "bubble.left") } }
                 }
                 if !d.facts.isEmpty { Section("Data") { ForEach(d.facts, id: \.self) { f in LabeledContent(f.label, value: f.value) } } }
@@ -243,7 +245,10 @@ struct LayarTelepon: View {
     var body: some View {
         Isi(jalur: "telepon", putar: $putar) { (d: DaftarTelepon) in
             List {
-                Section { Toggle("Terima telepon kantor di HP ini", isOn: Binding(get: { d.mode == "hp" }, set: { n in Task { do { try await akun.lakukan("telepon/mode", ["mode": n ? "hp" : "off"]) } catch { galat = error.localizedDescription }; putar += 1 } })) } footer: { Text("Telepon masuk diteruskan ke nomor HP di profil Anda. Tekan 1 saat mengangkat.") }
+                Section {
+                    Picker("Terima telepon kantor", selection: Binding(get: { d.mode == "browser" ? "off" : d.mode ?? "off" }, set: { n in Task { do { try await akun.lakukan("telepon/mode", ["mode": n]) } catch { galat = error.localizedDescription }; putar += 1 } })) { Text("Mati").tag("off"); Text("Di aplikasi ini").tag("app"); Text("Ke nomor HP").tag("hp") }
+                    Button { Arah.ini.telepon = Tujuan() } label: { Label("Buka layar telepon", systemImage: "phone.circle") }
+                } footer: { Text(d.mode == "hp" ? "Telepon masuk diteruskan ke nomor HP di profil Anda. Tekan 1 saat mengangkat." : d.mode == "app" ? "iPhone ini mendapat notifikasi saat ada telepon masuk. Ketuk notifikasinya untuk mengangkat." : d.mode == "browser" ? "Sekarang berdering di browser." : "Anda sedang tidak menerima telepon.") }
                 ForEach(d.items) { x in HStack { Image(systemName: x.missed == true ? "phone.down" : x.masuk == true ? "phone.arrow.down.left" : "phone.arrow.up.right").foregroundStyle(x.missed == true ? Color.red : .accentColor); VStack(alignment: .leading) { Text(x.name); Text([x.whatsapp == true ? "WhatsApp" : nil, x.status, x.duration].compactMap { $0 }.joined(separator: ", ")).font(.subheadline).foregroundStyle(.secondary) }; Spacer(); VStack(alignment: .trailing) { Text(x.at ?? "").font(.caption).foregroundStyle(.secondary); if x.demo == true { Lencana(teks: "Latihan", demo: true) } } } }
             }
         }.navigationTitle("Telepon").galat($galat)
@@ -269,7 +274,6 @@ struct LayarKunjungan: View {
     @State private var galat: String?
     @State private var sibuk = false
     @State private var keluar: Kunjungan?
-    @State private var hasil = ""
     var body: some View {
         Isi(jalur: "kunjungan", putar: $putar) { (d: DaftarKunjungan) in
             List {
@@ -278,7 +282,11 @@ struct LayarKunjungan: View {
                 if !d.done.isEmpty { Section("Selesai") { ForEach(d.done) { v in VStack(alignment: .leading) { baris(v); if let h = v.result { Text(h).font(.subheadline) } } } } }
             }
         }.navigationTitle("Kunjungan").galat($galat)
-        .alert("Hasil kunjungan", isPresented: Binding(get: { keluar != nil }, set: { if !$0 { keluar = nil } })) { TextField("Tulis hasilnya", text: $hasil); Button("Selesai") { if let v = keluar { let h = hasil; Task { let l = await lokasi.baca(); do { try await akun.lakukan("kunjungan/\(v.id)/keluar", ["result": h, "lat": l?.coordinate.latitude, "lng": l?.coordinate.longitude]) } catch { galat = error.localizedDescription }; hasil = ""; putar += 1 } } }; Button("Batal", role: .cancel) {} }
+        .sheet(item: $keluar) { v in SelesaikanKunjungan { hasil, nama, gambar in
+            let l = await lokasi.baca()
+            try await akun.lakukan("kunjungan/\(v.id)/keluar", ["result": hasil, "lat": l?.coordinate.latitude, "lng": l?.coordinate.longitude, "signer_name": nama, "signature": gambar])
+            putar += 1
+        } }
     }
     private func baris(_ v: Kunjungan) -> some View { VStack(alignment: .leading, spacing: 2) { Text(v.contact ?? "Pelanggan").bold(); Text([v.purpose, v.planned ?? v.masuk].compactMap { $0 }.joined(separator: ", ")).font(.subheadline).foregroundStyle(.secondary); if let a = v.address, !a.isEmpty { Text(a).font(.footnote).foregroundStyle(.secondary) } } }
     private func masuk(_ v: Kunjungan) async {

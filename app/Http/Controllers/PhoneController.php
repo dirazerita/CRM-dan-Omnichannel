@@ -71,7 +71,9 @@ class PhoneController extends Controller
 
     public function app(Request $r)
     {
-        abort_unless($this->inApp($r), 404);
+        if (! $this->inApp($r)) {
+            return redirect()->route('calls.index');
+        }
         $c = Contact::find($r->integer('kontak'));
 
         return view('calls.app', ['call' => $c?->phone ? ['contact_id' => $c->id, 'name' => $c->name] : ($r->filled('nomor') ? ['phone' => Phone::normalize($r->query('nomor')), 'name' => Phone::pretty(Phone::normalize($r->query('nomor')))] : null), 'wa' => $r->integer('chat') ?: null, 'pick' => $r->integer('angkat') ?: null]);

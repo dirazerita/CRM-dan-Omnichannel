@@ -2,3 +2,4 @@ CRM.xcodeproj/
 CRM/Info.plist
 build/
 DerivedData/
+CRM/CRM.entitlements

@@ -20,6 +20,10 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: id.vibetool.crm
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         TARGETED_DEVICE_FAMILY: "1,2"
+    # Notifikasi seketika perlu akun Apple Developer berbayar. Tanpa itu, hapus bagian entitlements ini.
+    entitlements:
+      path: CRM/CRM.entitlements
+      properties: { aps-environment: development }
     info:
       path: CRM/Info.plist
       properties:
@@ -30,8 +34,10 @@ targets:
         UILaunchScreen: {}
         ITSAppUsesNonExemptEncryption: false
         NSLocationWhenInUseUsageDescription: Lokasi dipakai untuk check-in saat Anda mengunjungi pelanggan.
+        NSMicrophoneUsageDescription: Mikrofon dipakai saat Anda menelepon pelanggan dari aplikasi ini.
+        CFBundleURLTypes: [{ CFBundleURLName: id.vibetool.crm, CFBundleURLSchemes: [crmomni] }]
         NSAppTransportSecurity: { NSAllowsLocalNetworking: true }
-        UIBackgroundModes: [fetch]
+        UIBackgroundModes: [fetch, audio, remote-notification]
         BGTaskSchedulerPermittedIdentifiers: [id.vibetool.crm.kabar]
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
   CRMTests:
