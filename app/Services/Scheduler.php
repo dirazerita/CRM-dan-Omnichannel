@@ -34,6 +34,7 @@ class Scheduler
                     'webhook' => fn () => WebhookSender::retry(),
                     'booking' => fn () => Bookings::remind(),
                     'tagihan' => fn () => Orders::chase(),
+                    'telepon' => fn () => \App\Voice\Switchboard::housekeeping(),
                     'lonjakan' => fn () => self::surge(),
                 ] as $name => $job) {
                     try {

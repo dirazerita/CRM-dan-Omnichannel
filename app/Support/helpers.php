@@ -48,7 +48,7 @@ if (! function_exists('sumber')) {
         }
         $t = \App\Omni\ChannelTypes::all();
 
-        return \App\Services\Orders::SOURCES[$s] ?? $t[$s]['short'] ?? ['ad' => 'Iklan', 'formulir' => 'Formulir', 'booking' => 'Booking', 'tiket' => 'Tiket', 'webhook' => 'Webhook', 'repeat' => 'Belanja lagi', 'portal' => 'Halaman tiket', 'deals' => 'Deal'][$s] ?? ucfirst($s);
+        return \App\Services\Orders::SOURCES[$s] ?? $t[$s]['short'] ?? ['ad' => 'Iklan', 'formulir' => 'Formulir', 'booking' => 'Booking', 'tiket' => 'Tiket', 'webhook' => 'Webhook', 'repeat' => 'Belanja lagi', 'portal' => 'Halaman tiket', 'deals' => 'Deal', 'phone' => 'Telepon'][$s] ?? ucfirst($s);
     }
 }
 

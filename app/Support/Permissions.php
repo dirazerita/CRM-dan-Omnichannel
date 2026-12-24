@@ -27,6 +27,8 @@ class Permissions
             ],
             'Layanan' => [
                 'tickets.view' => 'Lihat dan menangani tiket',
+                'calls.use' => 'Menelepon dan menerima telepon',
+                'calls.monitor' => 'Pantau antrean telepon, dengarkan, dan lihat laporannya',
                 'kb.edit' => 'Kelola pusat bantuan',
                 'qa.review' => 'Menilai kualitas percakapan',
             ],
@@ -59,7 +61,7 @@ class Permissions
     public static function defaults(): array
     {
         $all = array_keys(self::flat());
-        $cs = ['inbox.view', 'contacts.view', 'contacts.edit', 'contacts.reveal', 'tickets.view', 'commerce.view', 'commerce.edit', 'deals.view'];
+        $cs = ['inbox.view', 'contacts.view', 'contacts.edit', 'contacts.reveal', 'tickets.view', 'commerce.view', 'commerce.edit', 'deals.view', 'calls.use'];
 
         return [
             'owner' => ['Pemilik', $all],

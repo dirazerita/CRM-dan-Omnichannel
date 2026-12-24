@@ -112,4 +112,13 @@ class ChannelController extends Controller
 
         return redirect()->route('channels.index')->with('ok', 'Kanal dihapus');
     }
+
+    /** Nyalakan panggilan WhatsApp di nomor ini. */
+    public function calling(Request $r, Channel $channel)
+    {
+        abort_unless($channel->type === 'whatsapp', 404);
+        \App\Voice\WhatsAppCalls::enable($channel, $r->boolean('on'));
+
+        return $this->done($r->boolean('on') ? 'Panggilan WhatsApp dinyalakan' : 'Panggilan WhatsApp dimatikan');
+    }
 }

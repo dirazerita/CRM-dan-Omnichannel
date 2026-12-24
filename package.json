@@ -11,6 +11,7 @@
         "@alpinejs/collapse": "^3.17.6",
         "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
         "@tailwindcss/vite": "^4.0.0",
+        "@twilio/voice-sdk": "^2.19.2",
         "alpinejs": "^3.17.6",
         "chart.js": "^4.6.4",
         "concurrently": "^10.0.3",

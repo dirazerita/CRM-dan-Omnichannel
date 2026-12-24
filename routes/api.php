@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Route;
 
 // Webhook kanal dan pembayaran. Keasliannya diperiksa di masing-masing penerima.
 Route::match(['get', 'post'], 'webhook/{type}/{uuid}', [WebhookController::class, 'channel'])->whereUuid('uuid')->middleware('throttle:1200,1')->name('webhook.channel');
+Route::post('webhook/suara/{slug}/{step}/{call?}/{leg?}', \App\Http\Controllers\PublicSite\VoiceController::class)->whereNumber('leg')->middleware('throttle:1200,1')->name('voice.hook');
 Route::post('webhook-masuk/{token}', [WebhookController::class, 'incoming'])->middleware('throttle:120,1')->name('webhook.incoming');
 Route::post('bayar/notifikasi/midtrans', [PaymentNoticeController::class, 'midtrans'])->name('pay.midtrans');
 Route::post('bayar/notifikasi/xendit', [PaymentNoticeController::class, 'xendit'])->name('pay.xendit');

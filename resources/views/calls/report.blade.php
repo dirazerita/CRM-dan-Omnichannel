@@ -1,0 +1,14 @@
+<x-layout title="Laporan telepon">
+    <x-page title="Laporan telepon" sub="Seberapa cepat telepon dijawab dan apa hasilnya."><form><select name="hari" class="input" onchange="this.form.submit()" aria-label="Rentang">@foreach ([7 => '7 hari terakhir', 30 => '30 hari terakhir', 90 => '90 hari terakhir'] as $k => $v)<option value="{{ $k }}" @selected($days === $k)>{{ $v }}</option>@endforeach</select></form></x-page>
+    @include('calls._tabs')
+    <x-stats class="mb-5" cols="grid-cols-2 lg:grid-cols-6">
+        <x-stat label="Telepon masuk" :value="angka($in->count())" /><x-stat label="Terjawab" :value="$done->count() ? round(100 * $ok->count() / $done->count()).'%' : '-'" /><x-stat label="Dijawab dalam 20 detik" :value="$done->count() ? round(100 * $ok->where('wait_seconds', '<=', 20)->count() / $done->count()).'%' : '-'" />
+        <x-stat label="Rata-rata menunggu" :value="$ok->count() ? durasi($ok->avg('wait_seconds')) : '-'" /><x-stat label="Telepon keluar" :value="angka($out->count())" /><x-stat label="Rata-rata bicara" :value="($t = $in->concat($out)->where('duration', '>', 0))->count() ? durasi($t->avg('duration')) : '-'" />
+    </x-stats>
+    <div class="grid gap-5 lg:grid-cols-2">
+        <section class="card p-5"><h2 class="mb-3 font-bold">Telepon per hari</h2><x-chart label="Telepon per hari" :config="['type' => 'bar', 'labels' => $daily->keys()->all(), 'series' => [['label' => 'Masuk', 'data' => $daily->map(fn ($g) => $g->where('direction', 'in')->count())->values()->all()], ['label' => 'Keluar', 'data' => $daily->map(fn ($g) => $g->where('direction', 'out')->count())->values()->all()]]]" /></section>
+        <section class="card p-5"><h2 class="mb-3 font-bold">Jam telepon masuk</h2><x-chart label="Jam telepon masuk" :config="['type' => 'bar', 'labels' => collect(range(0, 23))->map(fn ($h) => sprintf('%02d', $h))->all(), 'series' => [['label' => 'Telepon masuk', 'data' => $hours->all()]]]" /></section>
+        <section class="card overflow-x-auto"><h2 class="px-5 pt-4 font-bold">Per petugas</h2><table class="tbl"><thead><tr><th>Nama</th><th>Diterima</th><th>Keluar</th><th>Lama bicara</th><th>Rata-rata</th></tr></thead><tbody>@forelse ($agents as $a)<tr><td class="font-bold">{{ $a['name'] }}</td><td>{{ $a['in'] }}</td><td>{{ $a['out'] }}</td><td>{{ durasi($a['talk']) }}</td><td>{{ $a['avg'] ? durasi($a['avg']) : '-' }}</td></tr>@empty<tr><td colspan="5" class="text-muted">Belum ada data.</td></tr>@endforelse</tbody></table></section>
+        <section class="card p-5"><h2 class="mb-3 font-bold">Hasil telepon</h2>@forelse ($outcomes as $n => $v)<div class="mb-2.5"><div class="flex justify-between"><span>{{ $n }}</span><b>{{ $v }}</b></div><div class="mt-1 h-2 rounded-full bg-soft"><div class="h-2 rounded-full bg-brand" style="width: {{ round(100 * $v / max(1, $outcomes->max())) }}%"></div></div></div>@empty<p class="text-muted">Belum ada hasil yang dicatat.</p>@endforelse</section>
+    </div>
+</x-layout>

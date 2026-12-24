@@ -206,11 +206,53 @@ Route::prefix('app')->middleware(['auth', 'ws'])->group(function () {
         Route::post('{conversation}', 'store')->name('qa.store');
     });
 
-    Route::prefix('telepon')->middleware('izin:inbox.view')->controller(C\CallController::class)->group(function () {
-        Route::get('/', 'index')->name('calls.index');
-        Route::post('/', 'store')->name('calls.store');
-        Route::post('hubungi', 'bridge')->name('calls.bridge');
-        Route::put('{call}', 'update')->name('calls.update');
+    Route::prefix('telepon')->middleware('izin:calls.use')->group(function () {
+        Route::controller(C\PhoneController::class)->group(function () {
+            Route::get('keadaan', 'state')->name('phone.state');
+            Route::post('mode', 'mode');
+            Route::post('token', 'token');
+            Route::post('panggil', 'dial')->name('phone.dial');
+            Route::post('angkat/{leg}', 'answer')->whereNumber('leg');
+            Route::post('tolak/{leg}', 'decline')->whereNumber('leg');
+            Route::post('tutup', 'leave');
+            Route::post('tahan', 'hold');
+            Route::get('tujuan', 'targets');
+            Route::post('alihkan', 'transfer');
+            Route::post('izin-wa/{conversation}', 'permission')->whereNumber('conversation');
+            Route::post('hasil/{uuid}', 'result')->whereUuid('uuid');
+            Route::post('rekam/{uuid}', 'record')->whereUuid('uuid');
+            Route::post('pantau/{uuid}', 'monitor')->whereUuid('uuid')->middleware('izin:calls.monitor');
+            Route::get('latihan', 'simulator')->name('phone.sim');
+            Route::get('latihan/keadaan', 'peek');
+            Route::post('latihan/whatsapp', 'whatsapp');
+            Route::post('latihan/pelanggan/{uuid}', 'customer')->whereUuid('uuid');
+            Route::post('latihan/langkah/{step}/{call?}/{leg?}', 'step')->name('phone.sim.step');
+        });
+        Route::controller(C\CallController::class)->group(function () {
+            Route::get('/', 'index')->name('calls.index');
+            Route::post('/', 'store')->name('calls.store');
+            Route::get('daftar', 'dialers')->name('calls.dialers');
+            Route::post('daftar', 'storeDialer');
+            Route::get('daftar/{dialer}', 'dialer')->name('calls.dialer');
+            Route::post('daftar/{dialer}', 'dialerAct');
+            Route::middleware('izin:calls.monitor')->group(function () {
+                Route::get('pantau', 'board')->name('calls.board');
+                Route::get('pantau/data', 'boardJson');
+                Route::get('laporan', 'report')->name('calls.report');
+            });
+            Route::middleware('izin:settings.manage')->group(function () {
+                Route::get('atur', 'setup')->name('calls.setup');
+                Route::post('atur/masuk', 'saveEntry')->name('calls.entry');
+                Route::post('atur/nomor-twilio', 'sync')->name('calls.sync');
+                Route::post('atur/menu/{id?}', 'saveMenu')->whereNumber('id')->name('calls.menu');
+                Route::post('atur/antrean/{id?}', 'saveQueue')->whereNumber('id')->name('calls.queue');
+                Route::post('atur/nomor/{id?}', 'saveNumber')->whereNumber('id')->name('calls.number');
+                Route::delete('atur/{what}/{id}', 'remove')->whereNumber('id')->name('calls.remove');
+            });
+            Route::get('{call}', 'show')->whereNumber('call')->name('calls.show');
+            Route::get('{call}/suara/{what}', 'audio')->whereNumber('call')->whereIn('what', ['rekaman', 'pesan'])->name('calls.audio');
+            Route::put('{call}', 'update')->whereNumber('call')->name('calls.update');
+        });
     });
 
     Route::middleware('izin:commerce.view')->group(function () {
@@ -317,6 +359,7 @@ Route::prefix('app')->middleware(['auth', 'ws'])->group(function () {
         Route::get('{channel}', 'edit')->name('channels.edit');
         Route::put('{channel}', 'update')->name('channels.update');
         Route::post('{channel}/uji', 'test')->name('channels.test');
+        Route::post('{channel}/panggilan', 'calling')->name('channels.calling');
         Route::delete('{channel}', 'destroy')->name('channels.destroy');
     });
 

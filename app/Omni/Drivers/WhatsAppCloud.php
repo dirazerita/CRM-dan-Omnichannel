@@ -78,6 +78,9 @@ class WhatsAppCloud extends MetaDriver
             return $base + ['type' => 'interactive', 'interactive' => ['type' => 'product', 'body' => ['text' => $m->body ?: $prod['name']],
                 'action' => ['catalog_id' => $this->channel->cred('catalog_id'), 'product_retailer_id' => $prod['retailer_id']]]];
         }
+        if (! empty($p['ask_call'])) {
+            return $base + ['type' => 'interactive', 'interactive' => ['type' => 'call_permission_request', 'action' => ['name' => 'call_permission_request'], 'body' => ['text' => $m->body]]];
+        }
         if (! empty($p['ask_location'])) {
             return $base + ['type' => 'interactive', 'interactive' => ['type' => 'location_request_message', 'body' => ['text' => $m->body], 'action' => ['name' => 'send_location']]];
         }
@@ -162,6 +165,11 @@ class WhatsAppCloud extends MetaDriver
                 if ($mine && $mine !== $this->channel->cred('phone_number_id')) {
                     continue;
                 }
+                if ($field === 'calls') {
+                    \App\Voice\WhatsAppCalls::event($this->channel, $v);
+
+                    continue;
+                }
                 foreach ($v['message_echoes'] ?? [] as $msg) {
                     if (in_array($msg['type'] ?? '', ['revoke', 'edit'], true)) {
                         continue;
@@ -212,7 +220,9 @@ class WhatsAppCloud extends MetaDriver
                 break;
             case 'interactive':
                 $r = $body['button_reply'] ?? $body['list_reply'] ?? null;
-                if ($r) {
+                if (isset($body['call_permission_reply'])) {
+                    $text = \App\Voice\WhatsAppCalls::permission($this->channel, $user, $body['call_permission_reply']);
+                } elseif ($r) {
                     $text = $r['title'] ?? '';
                     $payload = ['choice' => ['id' => $r['id'] ?? '', 'title' => $text]];
                 } else {

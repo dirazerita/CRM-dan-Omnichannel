@@ -16,11 +16,11 @@ class PagesTest extends TestCase
     private const BRAND = 'Dibuat Oleh : Harindra Darmawan. Powered By';
 
     /** Alamat data yang butuh isian khusus dan dites di tempat lain. */
-    private const SKIP = ['app/simulator/pesan'];
+    private const SKIP = ['app/telepon/{call}/suara/{what}', 'app/simulator/pesan'];
 
     private function id(string $param, string $uri): mixed
     {
-        $class = ['conversation' => Models\Conversation::class, 'contact' => Models\Contact::class, 'company' => Models\Company::class, 'deal' => Models\Deal::class, 'quote' => Models\Quote::class, 'form' => Models\LeadForm::class, 'ticket' => Models\Ticket::class, 'article' => Models\KbArticle::class, 'order' => Models\Order::class, 'campaign' => Models\Campaign::class, 'rule' => Models\AutomationRule::class, 'flow' => Models\Flow::class, 'agent' => Models\AiAgent::class, 'channel' => Models\Channel::class][$param] ?? null;
+        $class = ['dialer' => Models\Dialer::class, 'call' => Models\Call::class, 'conversation' => Models\Conversation::class, 'contact' => Models\Contact::class, 'company' => Models\Company::class, 'deal' => Models\Deal::class, 'quote' => Models\Quote::class, 'form' => Models\LeadForm::class, 'ticket' => Models\Ticket::class, 'article' => Models\KbArticle::class, 'order' => Models\Order::class, 'campaign' => Models\Campaign::class, 'rule' => Models\AutomationRule::class, 'flow' => Models\Flow::class, 'agent' => Models\AiAgent::class, 'channel' => Models\Channel::class][$param] ?? null;
 
         return match (true) {
             str_contains($uri, '{resource}') => null,

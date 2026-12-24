@@ -20,6 +20,8 @@ return Application::configure(basePath: dirname(__DIR__))
         // Ruang kerja harus terpasang sebelum model di alamat URL dicari.
         $m->prependToPriorityList(before: SubstituteBindings::class, prepend: Middleware\SetWorkspace::class);
         $m->prependToPriorityList(before: SubstituteBindings::class, prepend: Middleware\ApiToken::class);
+        // Isi webhook dan data suara harus utuh: spasi di ujung ikut dihitung dalam tanda tangan.
+        $m->trimStrings(except: [fn (Request $r) => $r->is('webhook/*', 'app/telepon/*', 'api/v1/telepon/*')]);
         $m->redirectGuestsTo(fn () => route('login'));
         $m->redirectUsersTo(fn () => route('dashboard'));
     })

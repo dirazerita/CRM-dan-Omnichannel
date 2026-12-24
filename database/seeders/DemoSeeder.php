@@ -383,14 +383,47 @@ class DemoSeeder extends Seeder
                 Bookings::create($s, $day->toDateString().' '.$slot, $contacts[$n * 3]);
             }
         }
-        foreach ([[0, 'out', 340, 'Tertarik'], [3, 'in', 125, 'Minta dihubungi lagi'], [7, 'out', 0, 'Tidak diangkat']] as [$ci, $dir, $dur, $o]) {
-            Models\Call::create(['contact_id' => $contacts[$ci]->id, 'user_id' => $this->u['sales']->id, 'direction' => $dir, 'duration' => $dur, 'outcome' => $o, 'phone' => $contacts[$ci]->phone, 'status' => $dur ? 'completed' : 'no-answer', 'created_at' => $now->copy()->subHours(30 + $ci)]);
-        }
+        $this->phone($contacts, $now);
         Models\Visit::create(['user_id' => $this->u['sales']->id, 'contact_id' => $contacts[1]->id, 'purpose' => 'Antar contoh kopi', 'planned_at' => $now->copy()->addDays(1)]);
         foreach (Models\Conversation::where('status', 'resolved')->whereNotNull('last_inbound_at')->latest('id')->limit(12)->get() as $c) {
             \App\Ai\Assist::review($c);
         }
         Models\AdCost::create(['ad_id' => 'demo-ad-1', 'name' => 'Promo reseller akhir tahun', 'period' => $now->copy()->timezone('Asia/Jakarta')->format('Y-m'), 'cost' => 750000]);
         Models\CustomReport::create(['name' => 'Deal per sumber', 'user_id' => $this->u['owner']->id, 'config' => ['source' => 'deals', 'group' => 'source', 'metric' => 'sum:value', 'range' => '90d']]);
+    }
+
+    /** Call center latihan: antrean, menu suara, nomor, dan riwayat telepon. */
+    private function phone(array $contacts, Carbon $now): void
+    {
+        $sales = Models\CallQueue::create(['name' => 'Penjualan', 'team_id' => Models\Team::where('name', 'like', '%Sales%')->orWhere('name', 'like', '%jual%')->value('id'), 'greeting' => 'Terima kasih, Anda segera terhubung dengan tim penjualan.']);
+        $cs = Models\CallQueue::create(['name' => 'Layanan pelanggan', 'strategy' => 'all', 'greeting' => 'Mohon tunggu, petugas kami segera membantu Anda.']);
+        $menu = Models\CallMenu::create(['name' => 'Menu utama', 'greeting' => 'Terima kasih sudah menelepon '.Models\Workspace::find(\App\Support\Tenant::id())->name.'. Tekan 1 untuk pesanan dan harga. Tekan 2 untuk keluhan. Tekan 3 untuk bertanya kepada asisten AI. Tekan 0 untuk meninggalkan pesan.', 'fallback' => 'queue:'.$cs->id, 'options' => [
+            ['digit' => '1', 'label' => 'Pesanan dan harga', 'target' => 'queue:'.$sales->id], ['digit' => '2', 'label' => 'Keluhan', 'target' => 'queue:'.$cs->id],
+            ['digit' => '3', 'label' => 'Asisten AI', 'target' => 'ai:'.Models\AiAgent::orderBy('id')->value('id')], ['digit' => '0', 'label' => 'Pesan suara', 'target' => 'voicemail']]]);
+        \App\Support\Tenant::get()->putSettings(['voice.entry' => 'menu:'.$menu->id, 'voice.wa_queue' => $cs->id, 'voice.ai_queue' => $cs->id]);
+        Models\CallNumber::create(['number' => '+622100001234', 'name' => 'Nomor kantor latihan', 'entry' => 'menu:'.$menu->id]);
+        foreach ([['Tawarkan paket akhir tahun', 'agent', "Halo {{nama}}, saya dari {{bisnis}}. Kami punya paket akhir tahun, boleh saya jelaskan sebentar?"], ['Pengingat ambil pesanan', 'blast', 'Halo {{nama}}, pesanan Anda di {{bisnis}} sudah siap diambil.']] as [$n, $t, $x]) {
+            $d = Models\Dialer::create(['name' => $n, 'type' => $t, 'status' => $t === 'agent' ? 'running' : 'draft', 'script' => $x, 'queue_id' => $cs->id, 'user_id' => $this->u['sales']->id]);
+            foreach (array_slice($contacts, $t === 'agent' ? 0 : 12, 10) as $k) {
+                $d->targets()->create(['workspace_id' => $d->workspace_id, 'contact_id' => $k->id]);
+            }
+        }
+        foreach (range(0, 33) as $i) {
+            $k = $contacts[($i * 5) % count($contacts)];
+            $in = $i % 3 !== 0;
+            $miss = $i % 7 === 3;
+            $at = $now->copy()->subDays(intdiv($i, 3))->subMinutes(35 + ($i * 47) % 380);
+            $wait = $in ? 4 + ($i * 13) % 45 : 0;
+            $talk = $miss ? 0 : 60 + ($i * 97) % 420;
+            $u = $this->u[$i % 3 === 0 ? 'sales' : ($i % 2 ? 'cs' : 'cs2')];
+            $c = Models\Call::create(['contact_id' => $k->id, 'phone' => $k->phone, 'user_id' => $miss && $in ? null : $u->id, 'direction' => $in ? 'in' : 'out', 'provider' => 'demo', 'is_simulated' => true, 'kind' => $i % 8 === 1 ? 'whatsapp' : 'phone', 'queue_id' => $in ? ($i % 2 ? $cs->id : $sales->id) : null,
+                'status' => $miss ? 'no-answer' : 'completed', 'duration' => $talk, 'wait_seconds' => $wait, 'queued_at' => $in ? $at : null, 'answered_at' => $miss ? null : $at->copy()->addSeconds($wait), 'ended_at' => $at->copy()->addSeconds($wait + $talk),
+                'outcome' => $miss ? ($in ? null : 'Tidak diangkat') : ['Tertarik', 'Minta dihubungi lagi', 'Selesai', 'Tidak tertarik'][$i % 4], 'voicemail_url' => $miss && $in && $i % 2 ? 'latihan:pesan' : null,
+                'path' => array_values(array_filter([['at' => $at->toIso8601String(), 'text' => $in ? 'Telepon masuk ke +622100001234' : 'Menelepon '.$k->name], $in ? ['at' => $at->toIso8601String(), 'text' => 'Masuk antrean '.($i % 2 ? $cs->name : $sales->name)] : null, $miss ? null : ['at' => $at->copy()->addSeconds($wait)->toIso8601String(), 'text' => $in ? 'Diterima '.$u->name : 'Diangkat pelanggan']]))]);
+            Models\Call::whereKey($c->id)->update(['created_at' => $at, 'updated_at' => $at]);
+            if (! $miss) {
+                $c->legs()->create(['workspace_id' => $c->workspace_id, 'user_id' => $u->id, 'label' => $u->name, 'status' => 'left', 'joined_at' => $at->copy()->addSeconds($wait), 'left_at' => $at->copy()->addSeconds($wait + $talk)]);
+            }
+        }
     }
 }

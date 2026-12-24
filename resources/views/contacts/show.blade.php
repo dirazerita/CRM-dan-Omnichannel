@@ -1,7 +1,7 @@
 <x-layout :title="$c->name">
     <x-page title="Kontak" :back="route('contacts.index')">
         @if (izin('inbox.view'))<button type="button" class="btn" x-on:click="$dispatch('buka', 'mulai-chat')"><x-i name="message-circle" /> Kirim pesan</button>@endif
-        @if ($c->phone && izin('contacts.reveal'))<a class="btn" href="tel:+{{ $c->phone }}"><x-i name="phone" /> Telepon</a>@endif
+        @if ($c->phone && izin('calls.use'))<button type="button" class="btn" x-on:click="$dispatch('telepon', { contact_id: {{ $c->id }}, name: @js($c->name) })"><x-i name="phone" /> Telepon</button>@endif
         @if (izin('contacts.edit'))<button type="button" class="btn btn-primary" x-on:click="$dispatch('buka', 'ubah')"><x-i name="pencil" /> Ubah</button>
         <x-menu>
             @foreach ($sequences as $id => $n)<form method="post" action="{{ route('contacts.act', $c) }}">@csrf<input type="hidden" name="type" value="sequence"><input type="hidden" name="value" value="{{ $id }}"><button class="menu-item"><x-i name="mails" /> Mulai: {{ $n }}</button></form>@endforeach

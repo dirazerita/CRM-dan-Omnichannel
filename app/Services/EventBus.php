@@ -36,6 +36,8 @@ class EventBus
         'ticket.resolved' => 'Tiket selesai',
         'sla.breached' => 'Batas waktu layanan terlewat',
         'survey.answered' => 'Survei dijawab',
+        'call.completed' => 'Telepon selesai',
+        'call.missed' => 'Telepon tidak terjawab',
         'webhook.received' => 'Webhook masuk dari aplikasi lain',
     ];
 

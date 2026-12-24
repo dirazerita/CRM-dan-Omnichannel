@@ -23,7 +23,7 @@ class Nav
             ['route' => 'kb.index', 'label' => 'Pusat bantuan', 'icon' => 'book-open', 'match' => 'kb.*', 'can' => 'kb.edit'],
             ['route' => 'surveys.index', 'label' => 'Survei', 'icon' => 'smile', 'match' => 'surveys.*', 'can' => 'reports.view'],
             ['route' => 'qa.index', 'label' => 'Mutu chat', 'icon' => 'badge-check', 'match' => 'qa.*', 'can' => 'qa.review'],
-            ['route' => 'calls.index', 'label' => 'Telepon', 'icon' => 'phone', 'match' => 'calls.*', 'can' => 'inbox.view'],
+            ['route' => 'calls.index', 'label' => 'Telepon', 'icon' => 'phone', 'match' => 'calls.*|phone.*', 'can' => 'calls.use'],
         ],
         'Toko' => [
             ['route' => 'orders.index', 'label' => 'Pesanan', 'icon' => 'shopping-bag', 'match' => 'orders.*', 'can' => 'commerce.view'],

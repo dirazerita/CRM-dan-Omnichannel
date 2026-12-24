@@ -55,7 +55,19 @@ class SettingSections
             ]],
             'ai' => ['title' => 'Serah terima AI', 'icon' => 'bot', 'sub' => 'Kalimat saat AI menyerahkan ke manusia', 'fields' => [['ai.handoff_text', 'Kalimat serah terima', 'textarea', $area, ['default' => 'Baik, saya sambungkan ke tim kami ya. Mohon tunggu sebentar.', 'hint' => 'Kunci dan model AI diatur di menu Agen AI.']]]],
             'ads' => ['title' => 'Iklan Meta', 'icon' => 'target', 'sub' => 'Kirim hasil penjualan ke Conversions API', 'fields' => [['ads.dataset_id', 'Dataset ID', 'text', 'nullable|string|max:60', ['hint' => 'Meta Events Manager. Pembelian dari iklan klik ke WhatsApp dikirim balik supaya iklannya belajar.']], ['secret:ads.token', 'Access token Conversions API', 'secret', 'nullable|string|max:500']]],
-            'voice' => ['title' => 'Telepon', 'icon' => 'phone', 'sub' => 'Klik untuk menelepon lewat Twilio Voice', 'fields' => [['secret:voice.sid', 'Account SID', 'secret', 'nullable|string|max:100'], ['secret:voice.token', 'Auth token', 'secret', 'nullable|string|max:200'], ['voice.from', 'Nomor Twilio', 'text', 'nullable|string|max:30', ['hint' => 'Format +62 atau nomor negara lain yang Anda beli di Twilio']], ['voice.record', 'Rekam panggilan', 'check', $on, ['hint' => 'Beri tahu lawan bicara bahwa panggilan direkam.']]]],
+            'voice' => ['title' => 'Telepon', 'icon' => 'phone', 'sub' => 'Akun Twilio, suara, dan aturan call center', 'fields' => [
+                ['secret:voice.sid', 'Account SID', 'secret', 'nullable|string|max:100'], ['secret:voice.token', 'Auth token', 'secret', 'nullable|string|max:200'],
+                ['voice.from', 'Nomor pemanggil', 'text', 'nullable|string|max:60', ['hint' => 'Nomor Twilio dengan kode negara, misalnya +62 atau +1']],
+                ['secret:voice.key_sid', 'API key SID', 'secret', 'nullable|string|max:100', ['hint' => 'Untuk menelepon langsung di browser. Buat di Twilio, menu API keys.']], ['secret:voice.key_secret', 'API key secret', 'secret', 'nullable|string|max:200'],
+                ['voice.sip_out', 'Trunk SIP untuk telepon keluar', 'text', 'nullable|string|max:150', ['hint' => 'Kosongkan bila memakai nomor Twilio. Bila punya trunk SIP sendiri, isi seperti {nomor}@sip.penyedia.co.id']],
+                ['voice.record', 'Rekam telepon', 'check', $on, ['hint' => 'Penelepon diberi tahu lebih dulu dengan kalimat di bawah.']],
+                ['voice.record_notice', 'Kalimat pemberitahuan rekaman', 'text', 'nullable|string|max:300', ['default' => 'Percakapan ini direkam untuk menjaga mutu layanan.']],
+                ['voice.voicemail_text', 'Sapaan pesan suara', 'textarea', $area, ['default' => 'Maaf, petugas kami belum bisa menerima telepon Anda. Tinggalkan pesan setelah nada, lalu tutup telepon.']],
+                ['voice.missed_text', 'Chat otomatis setelah telepon tidak terjawab', 'textarea', $area, ['hint' => 'Dikirim ke percakapan terakhir selama masih boleh dibalas gratis. Kosongkan untuk mematikan.']],
+                ['voice.ai_greeting', 'Sapaan AI di telepon', 'text', 'nullable|string|max:300', ['hint' => 'AI wajib menyebut dirinya AI. Kosongkan untuk memakai sapaan bawaan.']],
+                ['voice.wrap_seconds', 'Jeda setelah telepon (detik)', 'number', 'nullable|integer|min:0|max:600', ['default' => 15, 'hint' => 'Waktu petugas menulis catatan sebelum berdering lagi']],
+                ['voice.tts', 'Suara pembaca', 'text', 'nullable|string|max:60', ['default' => 'Google.id-ID-Standard-A', 'hint' => 'Nama suara Bahasa Indonesia di Twilio']],
+            ]],
             'keamanan' => ['title' => 'Keamanan', 'icon' => 'shield-check', 'sub' => 'Kode dua langkah dan batas alamat IP', 'fields' => [['security.require_2fa', 'Wajibkan kode dua langkah untuk semua anggota', 'check', $on], ['security.ip_allow', 'Hanya boleh dibuka dari alamat IP ini', 'textarea', $area, ['hint' => 'Satu alamat per baris. Kosongkan untuk mengizinkan semua. Alamat Anda sekarang: '.(app()->runningInConsole() ? '-' : request()->ip())]]]],
         ];
     }

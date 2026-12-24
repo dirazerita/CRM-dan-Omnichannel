@@ -60,6 +60,7 @@
             <button type="button" x-on:click="palet()" class="flex h-9 min-w-0 max-w-md flex-1 items-center gap-2 rounded-lg border bg-soft px-3 text-left text-muted hover:border-brand"><x-i name="search" /><span class="truncate">Cari kontak, chat, deal, atau menu</span><kbd class="ml-auto hidden rounded border bg-panel px-1.5 text-[11px] sm:block">Ctrl K</kbd></button>
             <div class="ml-auto flex items-center gap-1">
                 @if ($ws->is_demo)<x-demo text="Ruang demo" class="hidden sm:inline-flex" />@endif
+                @if (izin('calls.use'))@include('partials.softphone')@endif
                 <button type="button" class="btn btn-ghost btn-icon" x-on:click="gantiTema()" aria-label="Ganti tema terang atau gelap"><x-i name="moon" class="size-[18px] dark:hidden" /><x-i name="sun" class="hidden size-[18px] dark:block" /></button>
                 <div class="relative" x-data="{ open: false }" x-on:click.outside="open = false">
                     <button type="button" class="btn btn-ghost btn-icon relative" x-on:click="open = !open; if (open) muatNotif()" aria-label="Notifikasi"><x-i name="bell" class="size-[18px]" /><span x-show="unread > 0" x-cloak class="absolute right-1.5 top-1.5 size-2 rounded-full bg-[#e4572e]"></span></button>
@@ -93,6 +94,7 @@
     </div>
 </div>
 
+<datalist id="hasil-telepon">@foreach (['Tertarik', 'Minta dihubungi lagi', 'Tidak tertarik', 'Tidak diangkat', 'Nomor salah', 'Selesai'] as $x)<option value="{{ $x }}">@endforeach</datalist>
 <x-modal id="ruang-baru" title="Ruang kerja baru">
     <form method="post" action="{{ route('workspace.store') }}" class="space-y-4">@csrf
         <x-input label="Nama bisnis" name="name" required hint="Setiap ruang kerja punya kanal, kontak, dan tim sendiri." />
@@ -108,7 +110,7 @@
     </div>
 </div>
 
-<div class="fixed bottom-20 right-4 z-[60] flex w-80 max-w-[90vw] flex-col gap-2 lg:bottom-5" aria-live="polite" x-data="{ list: [] }" x-on:kabar.window="const id = Date.now() + Math.random(); list.push({ id, ...$event.detail }); setTimeout(() => list = list.filter(x => x.id !== id), $event.detail.bad ? 8000 : 4500)"
+<div class="fixed right-4 top-16 z-[60] flex w-80 max-w-[90vw] flex-col gap-2" aria-live="polite" x-data="{ list: [] }" x-on:kabar.window="const id = Date.now() + Math.random(); list.push({ id, ...$event.detail }); setTimeout(() => list = list.filter(x => x.id !== id), $event.detail.bad ? 8000 : 4500)"
      x-init="@js(array_values(array_filter([session('ok') ? ['text' => session('ok')] : null, session('gagal') || $errors->any() ? ['text' => session('gagal') ?? $errors->first(), 'bad' => true] : null]))).forEach(k => $nextTick(() => $dispatch('kabar', k)))">
     <template x-for="t in list" :key="t.id"><div x-transition class="flex items-start gap-2.5 rounded-xl border bg-panel p-3 shadow-xl" role="status"><span class="mt-1.5 size-2 shrink-0 rounded-full" :class="t.bad ? 'bg-bad' : 'bg-good'"></span><p class="flex-1" x-text="t.text"></p><button type="button" x-on:click="list = list.filter(x => x.id !== t.id)" aria-label="Tutup"><x-i name="x" class="text-muted" /></button></div></template>
 </div>
