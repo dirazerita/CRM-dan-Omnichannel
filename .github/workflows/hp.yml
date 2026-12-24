@@ -98,6 +98,8 @@ jobs:
           SIM=$(xcrun simctl list devices available | grep -oE 'iPhone 1[5-7]( Pro)? \(' | tail -1 | sed 's/ ($//')
           echo "Simulator: $SIM"
           xcodebuild test -project CRM.xcodeproj -scheme CRM -destination "platform=iOS Simulator,name=$SIM" -resultBundlePath build/hasil.xcresult -derivedDataPath build/data CODE_SIGNING_ALLOWED=NO 2>&1 | tee /tmp/xcode.log | grep -E "error:|warning: unre|Test Case|\*\*|Executed" 
+      - if: failure()
+        run: tail -40 /tmp/server.log; tail -60 /tmp/xcode.log
       - if: always()
         working-directory: ios
         run: xcrun xcresulttool export attachments --path build/hasil.xcresult --output-path /tmp/gambar || true

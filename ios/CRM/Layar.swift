@@ -259,10 +259,13 @@ struct LayarTelepon: View {
 @MainActor final class Lokasi: NSObject, ObservableObject, CLLocationManagerDelegate {
     private let m = CLLocationManager()
     private var tunggu: CheckedContinuation<CLLocation?, Never>?
+    private var giliran = 0
     override init() { super.init(); m.delegate = self; m.desiredAccuracy = kCLLocationAccuracyBest }
-    func baca() async -> CLLocation? { await withCheckedContinuation { k in tunggu?.resume(returning: nil); tunggu = k; if m.authorizationStatus == .notDetermined { m.requestWhenInUseAuthorization() } else { m.requestLocation() } } }
-    private func jawab(_ l: CLLocation?) { tunggu?.resume(returning: l); tunggu = nil }
-    nonisolated func locationManagerDidChangeAuthorization(_ x: CLLocationManager) { let s = x.authorizationStatus; Task { @MainActor in if self.tunggu != nil { if s == .authorizedWhenInUse || s == .authorizedAlways { self.m.requestLocation() } else if s != .notDetermined { self.jawab(nil) } } } }
+    func baca() async -> CLLocation? { await withCheckedContinuation { k in tunggu?.resume(returning: nil); tunggu = k; if m.authorizationStatus == .notDetermined { m.requestWhenInUseAuthorization() } else { ambil() } } }
+    /// Di dalam gedung GPS bisa lama sekali, jadi berhenti menunggu setelah 12 detik.
+    private func ambil() { giliran += 1; let g = giliran; m.requestLocation(); Task { try? await Task.sleep(for: .seconds(12)); if g == giliran { jawab(nil) } } }
+    private func jawab(_ l: CLLocation?) { giliran += 1; tunggu?.resume(returning: l); tunggu = nil }
+    nonisolated func locationManagerDidChangeAuthorization(_ x: CLLocationManager) { let s = x.authorizationStatus; Task { @MainActor in if self.tunggu != nil { if s == .authorizedWhenInUse || s == .authorizedAlways { self.ambil() } else if s != .notDetermined { self.jawab(nil) } } } }
     nonisolated func locationManager(_ x: CLLocationManager, didUpdateLocations l: [CLLocation]) { let a = l.last; Task { @MainActor in self.jawab(a) } }
     nonisolated func locationManager(_ x: CLLocationManager, didFailWithError e: Error) { Task { @MainActor in self.jawab(nil) } }
 }
