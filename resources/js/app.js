@@ -3,10 +3,11 @@ import collapse from '@alpinejs/collapse';
 import './core.js';
 import { inbox, simulator } from './inbox.js';
 import { flowBuilder } from './flow.js';
+import { widget } from './widget.js';
 import { kanban, itemsEditor, actionsEditor, rulesEditor, stepsEditor, fieldsEditor, store, booking, signature, campaign, kunjungan, impor } from './parts.js';
 import { rangka, grafik, menu } from './core.js';
 
 Alpine.plugin(collapse);
-Object.entries({ rangka, grafik, menu, inbox, simulator, flowBuilder, kanban, itemsEditor, actionsEditor, rulesEditor, stepsEditor, fieldsEditor, store, booking, signature, campaign, kunjungan, impor }).forEach(([k, v]) => Alpine.data(k, v));
+Object.entries({ rangka, grafik, menu, inbox, simulator, flowBuilder, widget, kanban, itemsEditor, actionsEditor, rulesEditor, stepsEditor, fieldsEditor, store, booking, signature, campaign, kunjungan, impor }).forEach(([k, v]) => Alpine.data(k, v));
 window.Alpine = Alpine;
 Alpine.start();

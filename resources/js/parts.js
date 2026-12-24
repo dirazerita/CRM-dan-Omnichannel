@@ -76,7 +76,7 @@ export const fieldsEditor = (rows) => ({
 
 /** Toko publik: keranjang, ongkir, checkout. */
 export const store = (cfg) => ({
-    products: cfg.products, cart: {}, q: '', cat: '', step: 'toko', dest: '', destId: '', dests: [], rates: [], rate: null, busy: false,
+    products: cfg.products, cart: {}, q: '', cat: '', step: 'toko', kota: '', dest: '', destId: '', dests: [], rates: [], rate: null, busy: false,
     init() { if (cfg.add && this.find(cfg.add)) this.plus(this.find(cfg.add)); },
     find(id) { return this.products.find((p) => p.id === Number(id)); },
     get shown() { const q = this.q.toLowerCase(); return this.products.filter((p) => (!this.cat || p.category === this.cat) && (!q || p.name.toLowerCase().includes(q))); },

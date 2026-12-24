@@ -1,0 +1,5 @@
+<x-public :title="$a->title" :ws="$ws" index narrow :description="$a->excerpt"><x-slot:nav> <a class="btn btn-sm" href="{{ route('public.help', $ws->slug) }}">Pusat bantuan</a></x-slot:nav>
+    <article>@if ($a->category)<p class="text-[13.5px] font-semibold text-muted">{{ $a->category->name }}</p>@endif<h1 class="mt-1 text-2xl font-bold tracking-tight">{{ $a->title }}</h1><div class="prose-kb mt-5">{!! \Illuminate\Support\Str::markdown($a->body, ['html_input' => 'escape', 'allow_unsafe_links' => false]) !!}</div></article>
+    <form method="post" class="mt-8 flex flex-wrap items-center gap-3 border-t pt-5">@csrf<span>Apakah ini membantu?</span><button class="btn btn-sm" name="helpful" value="1">Ya</button><button class="btn btn-sm" name="helpful" value="0">Belum</button><a class="link ml-auto" href="{{ route('public.ticket.new', $ws->slug) }}">Masih butuh bantuan</a></form>
+    @if ($more->isNotEmpty())<div class="mt-8"><h2 class="mb-2 font-bold">Baca juga</h2>@foreach ($more as $x)<a class="link block py-1" href="{{ route('public.article', [$ws->slug, $x->slug]) }}">{{ $x->title }}</a>@endforeach</div>@endif
+</x-public>

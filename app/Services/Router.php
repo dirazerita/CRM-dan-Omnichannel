@@ -35,7 +35,7 @@ class Router
                 return;
             }
         }
-        $pool = self::candidates($team);
+        $pool = self::skilled(self::candidates($team), $c);
         $pick = $strategy === 'least_busy' ? $pool->sortBy([['load', 'asc'], ['last_assigned_at', 'asc']])->first() : $pool->sortBy('last_assigned_at')->first();
         if ($pick) {
             self::assign($c, $pick->user_id, 'otomatis');
@@ -51,12 +51,21 @@ class Router
             ->where('workspace_user.workspace_id', Tenant::id())->where('is_active', true)->where('availability', 'online')->where('roles.key', '!=', 'viewer')
             ->when($team, fn ($q) => $q->whereIn('user_id', $team->users()->pluck('users.id')))
             ->when(! $team, fn ($q) => $q->whereIn('roles.key', ['agent', 'sales']))
-            ->get(['user_id', 'max_chats', 'last_assigned_at'])
+            ->get(['user_id', 'max_chats', 'last_assigned_at', 'skills'])
             ->map(function ($r) use ($load) {
                 $r->load = (int) ($load[$r->user_id] ?? 0);
 
                 return $r;
             })->filter(fn ($r) => ! $r->max_chats || $r->load < $r->max_chats)->values();
+    }
+
+    /** Utamakan agen yang keahliannya disebut di chat, label, atau nama kanal. Bila tidak ada yang cocok, semua agen ikut. */
+    private static function skilled($pool, Conversation $c)
+    {
+        $text = implode(' ', [(string) $c->messages()->where('direction', 'in')->latest('id')->value('body'), $c->channel->name, $c->contact->tags->pluck('name')->implode(' ')]);
+        $fit = $pool->filter(fn ($r) => collect(json_decode((string) $r->skills, true) ?: [])->contains(fn ($s) => Automation::containsWord($text, (string) $s)));
+
+        return $fit->isNotEmpty() ? $fit : $pool;
     }
 
     public static function assign(Conversation $c, ?int $userId, string $how = ''): void
