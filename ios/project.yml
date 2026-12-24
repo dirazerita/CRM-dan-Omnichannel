@@ -1,0 +1,52 @@
+name: CRM
+options:
+  bundleIdPrefix: id.vibetool
+  deploymentTarget: { iOS: "17.0" }
+  createIntermediateGroups: true
+settings:
+  base:
+    MARKETING_VERSION: 1.0.0
+    CURRENT_PROJECT_VERSION: 1
+    SWIFT_VERSION: "5.0"
+    # Isi dengan ID tim akun Apple Developer Anda untuk memasang di iPhone.
+    DEVELOPMENT_TEAM: ""
+targets:
+  CRM:
+    type: application
+    platform: iOS
+    sources: [CRM]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: id.vibetool.crm
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        TARGETED_DEVICE_FAMILY: "1,2"
+    info:
+      path: CRM/Info.plist
+      properties:
+        CFBundleDisplayName: CRM Omnichannel
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: id
+        UILaunchScreen: {}
+        ITSAppUsesNonExemptEncryption: false
+        NSLocationWhenInUseUsageDescription: Lokasi dipakai untuk check-in saat Anda mengunjungi pelanggan.
+        NSAppTransportSecurity: { NSAllowsLocalNetworking: true }
+        UIBackgroundModes: [fetch]
+        BGTaskSchedulerPermittedIdentifiers: [id.vibetool.crm.kabar]
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+  CRMTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [CRMTests]
+    dependencies: [{ target: CRM }]
+    settings: { base: { GENERATE_INFOPLIST_FILE: YES } }
+  CRMUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [CRMUITests]
+    dependencies: [{ target: CRM }]
+    settings: { base: { GENERATE_INFOPLIST_FILE: YES } }
+schemes:
+  CRM:
+    build: { targets: { CRM: all } }
+    test: { targets: [CRMTests, CRMUITests] }

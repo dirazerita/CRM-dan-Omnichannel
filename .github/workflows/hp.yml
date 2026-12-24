@@ -64,3 +64,36 @@ jobs:
             /tmp/logcat.txt
             /tmp/server.log
             android/app/build/reports/androidTests
+
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: '8.3', extensions: 'pdo_sqlite, gd, intl, zip, bcmath', coverage: none }
+      - run: |
+          composer install --no-interaction --prefer-dist --no-progress
+          cp .env.example .env && php artisan key:generate
+          touch database/database.sqlite && php artisan migrate --seed --force
+          nohup php artisan serve --host=127.0.0.1 --port=8000 > /tmp/server.log 2>&1 &
+      - run: brew install xcodegen
+      - working-directory: ios
+        run: xcodegen generate
+      - working-directory: ios
+        run: |
+          set -o pipefail
+          SIM=$(xcrun simctl list devices available | grep -oE 'iPhone 1[5-7]( Pro)? \(' | tail -1 | sed 's/ ($//')
+          echo "Simulator: $SIM"
+          xcodebuild test -project CRM.xcodeproj -scheme CRM -destination "platform=iOS Simulator,name=$SIM" -resultBundlePath build/hasil.xcresult -derivedDataPath build/data CODE_SIGNING_ALLOWED=NO 2>&1 | tee /tmp/xcode.log | grep -E "error:|warning: unre|Test Case|\*\*|Executed" 
+      - if: always()
+        working-directory: ios
+        run: xcrun xcresulttool export attachments --path build/hasil.xcresult --output-path /tmp/gambar || true
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gambar-ios
+          path: |
+            /tmp/gambar
+            /tmp/xcode.log
+            /tmp/server.log
