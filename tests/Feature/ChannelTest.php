@@ -197,7 +197,7 @@ class ChannelTest extends TestCase
     public function test_marketplace_dan_tiktok_menolak_tanda_tangan_palsu(): void
     {
         $this->shop();
-        foreach ([['shopee', ['partner_key' => 'k', 'partner_id' => '1', 'shop_id' => '2']], ['tiktok_shop', ['app_key' => 'a', 'app_secret' => 'k']], ['lazada', ['app_key' => 'a', 'app_secret' => 'k']], ['tiktok', ['app_secret' => 'k']], ['viber', ['token' => 'k']], ['custom', ['secret' => 'k']]] as [$t, $cred]) {
+        foreach ([['shopee', ['partner_key' => 'k', 'partner_id' => '1', 'shop_id' => '2']], ['tiktokshop', ['app_key' => 'a', 'app_secret' => 'k']], ['lazada', ['app_key' => 'a', 'app_secret' => 'k']], ['tiktok', ['app_secret' => 'k']], ['viber', ['token' => 'k']], ['custom', ['secret' => 'k']]] as [$t, $cred]) {
             $this->hook($this->channel($t, $cred), ['a' => 1], ['Authorization' => 'palsu'])->assertForbidden();
         }
     }
@@ -223,5 +223,80 @@ class ChannelTest extends TestCase
         $this->assertSame('delivered', $m->fresh()->status);
         Http::assertNothingSent();
         $this->hook($c, ['x' => 1])->assertNotFound();
+    }
+
+    public function test_bentuk_pesan_marketplace_tiktok_dan_viber_terbaca_dan_bisa_dibalas(): void
+    {
+        Http::fake([
+            'business-api.tiktok.com/*' => Http::response(['code' => 0, 'data' => ['message' => ['message_id' => 'tt-1']]]),
+            'open-api.tiktokglobalshop.com/*' => Http::response(['code' => 0, 'data' => ['message_id' => 'ts-1']]),
+            'partner.shopeemobile.com/*' => Http::response(['error' => '', 'response' => ['message_id' => 'sp-1']]),
+            'chatapi.viber.com/*' => Http::response(['status' => 0, 'message_token' => 123]),
+            'console.zenziva.net/*' => Http::response(['status' => '1', 'messageId' => 'z-1', 'text' => 'Success']),
+        ]);
+        $this->shop();
+        $kirim = function (Channel $c, array $b, array $h, string $teks) {
+            $this->assertSame(200, $this->hook($c, $b, $h)->getStatusCode(), $c->type);
+            $v = Conversation::where('channel_id', $c->id)->firstOrFail();
+            $this->assertSame($teks, $v->messages()->value('body'));
+            $m = Outbound::send($v, ['body' => 'Balasan'])->fresh();
+            $this->assertSame('sent', $m->status, (string) $m->error);
+        };
+        $ms = time() * 1000;
+
+        $c = $this->channel('tiktok', ['app_secret' => 'k', 'client_id' => 'c', 'access_token' => 't', 'business_id' => 'b']);
+        $b = ['event' => 'im_receive_msg', 'content' => json_encode(['conversation_id' => 'cv1', 'message_id' => 'm1', 'type' => 'text', 'text' => ['body' => 'Halo TikTok'], 'from_user' => ['id' => 'u1', 'display_name' => 'Ani'], 'timestamp' => $ms])];
+        $t = time();
+        $kirim($c, $b, ['Tiktok-Signature' => 't='.$t.',s='.hash_hmac('sha256', $t.'.'.json_encode($b), 'k')], 'Halo TikTok');
+
+        $c = $this->channel('tiktokshop', ['app_key' => 'a', 'app_secret' => 'k', 'access_token' => 't', 'shop_cipher' => 'x']);
+        $b = ['type' => 14, 'data' => ['conversation_id' => 'cv2', 'message_id' => 'm2', 'type' => 'TEXT', 'content' => json_encode(['content' => 'Halo Shop']), 'sender' => ['role' => 'BUYER', 'im_user_id' => 'u2', 'nickname' => 'Budi'], 'create_time' => time()]];
+        $kirim($c, $b, ['Authorization' => hash_hmac('sha256', 'a'.json_encode($b), 'k')], 'Halo Shop');
+
+        $c = $this->channel('shopee', ['partner_id' => '1', 'partner_key' => 'k', 'shop_id' => '2', 'access_token' => 't']);
+        $b = ['code' => 10, 'data' => ['type' => 'message', 'content' => ['message_id' => 'm3', 'conversation_id' => 'cv3', 'from_id' => 33, 'from_shop_id' => 0, 'from_user_name' => 'cici', 'message_type' => 'text', 'content' => ['text' => 'Halo Shopee'], 'created_timestamp' => time()]]];
+        $kirim($c, $b, ['Authorization' => hash_hmac('sha256', $c->webhookUrl().'|'.json_encode($b), 'k')], 'Halo Shopee');
+
+        $c = $this->channel('viber', ['token' => 'k']);
+        $b = ['event' => 'message', 'timestamp' => $ms, 'message_token' => 9, 'sender' => ['id' => 'v1', 'name' => 'Dewi'], 'message' => ['type' => 'text', 'text' => 'Halo Viber']];
+        $kirim($c, $b, ['X-Viber-Content-Signature' => hash_hmac('sha256', json_encode($b), 'k')], 'Halo Viber');
+
+        $z = $this->channel('zenziva', ['userkey' => 'u', 'passkey' => 'p']);
+        $k = Contact::create(['name' => 'Eka', 'phone' => '6281200001111']);
+        $this->assertSame('sent', Outbound::send(Outbound::conversationFor($k, $z), ['body' => 'Kode Anda 123'])->fresh()->status);
+    }
+
+    public function test_lazada_diambil_berkala_dan_bisa_dibalas(): void
+    {
+        $ms = time() * 1000;
+        Http::fake([
+            'api.lazada.co.id/rest/im/session/list*' => Http::response(['code' => '0', 'data' => ['session_list' => [['session_id' => 's1', 'buyer_id' => '77', 'title' => 'Fajar', 'last_message_time' => $ms]]]]),
+            'api.lazada.co.id/rest/im/message/list*' => Http::response(['code' => '0', 'data' => ['message_list' => [['message_id' => 'l1', 'send_time' => $ms, 'from_account_type' => 1, 'content' => json_encode(['txt' => 'Halo Lazada'])]]]]),
+            'api.lazada.co.id/rest/im/message/send*' => Http::response(['code' => '0', 'data' => ['message_id' => 'l2']]),
+        ]);
+        $w = $this->shop();
+        $c = $this->channel('lazada', ['app_key' => 'a', 'app_secret' => 'k', 'access_token' => 't']);
+        \App\Services\Scheduler::minute();
+        \App\Services\Scheduler::minute();
+        Tenant::set($w);
+        $this->assertSame(['Halo Lazada'], Message::pluck('body')->all());
+        $this->assertSame('sent', Outbound::send(Conversation::first(), ['body' => 'Halo'])->fresh()->status);
+    }
+
+    public function test_email_masuk_dibaca_tanpa_kutipan_dan_balasan_otomatis_diabaikan(): void
+    {
+        $this->shop();
+        $c = $this->channel('email', ['address' => 'halo@toko.test']);
+        $baca = function (string $mentah) use ($c) {
+            $config = (new \Webklex\PHPIMAP\ClientManager)->getConfig();
+            $m = \Webklex\PHPIMAP\Message::fromString(str_replace("\n", "\r\n", $mentah), $config);
+            $f = new \ReflectionMethod($d = $c->driver(), 'toInbound');
+
+            return $f->invoke($d, $m);
+        };
+        $kepala = "From: Gita Lestari <Gita@contoh.test>\nTo: halo@toko.test\nSubject: Tanya harga\nMessage-ID: <abc@contoh.test>\nDate: Thu, 24 Dec 2026 10:00:00 +0700\n";
+        $i = $baca($kepala."In-Reply-To: <lama@toko.test>\nContent-Type: text/plain; charset=utf-8\n\nBerapa harga grosirnya?\n\nOn Wed, 23 Dec 2026 Toko wrote:\n> Halo\n");
+        $this->assertSame(['gita@contoh.test', 'Berapa harga grosirnya?', 'Tanya harga', 'abc@contoh.test', ['lama@toko.test']], [$i->userId, $i->text, $i->subject, $i->externalId, $i->meta['references']]);
+        $this->assertNull($baca($kepala."Auto-Submitted: auto-replied\nContent-Type: text/plain\n\nSaya cuti\n"));
     }
 }
