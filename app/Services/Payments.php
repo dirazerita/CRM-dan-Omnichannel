@@ -25,7 +25,8 @@ class Payments
         if (Tenant::setting('store.bank_accounts')) {
             $out['manual'] = 'Transfer manual';
         }
-        if (! $out || Tenant::get()?->is_demo) {
+        // Simulasi hanya ada di ruang kerja contoh, supaya pesanan asli tidak bisa lunas tanpa uang.
+        if (Tenant::get()?->is_demo) {
             $out['demo'] = 'Bayar simulasi (demo)';
         }
 

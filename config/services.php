@@ -35,4 +35,8 @@ return [
         ],
     ],
 
+
+    // Notifikasi push. Buat kuncinya dengan: php artisan crm:vapid
+    'vapid' => ['public' => env('VAPID_PUBLIC_KEY'), 'private' => env('VAPID_PRIVATE_KEY')],
+
 ];

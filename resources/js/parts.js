@@ -1,0 +1,161 @@
+import Sortable from 'sortablejs';
+import { api, kabar, rupiah } from './core.js';
+
+/** Papan kanban: seret kartu antar kolom. */
+export const kanban = (cfg) => ({
+    init() {
+        if (!cfg.edit) return;
+        this.$el.querySelectorAll('[data-col]').forEach((el) => Sortable.create(el, {
+            group: 'papan', animation: 130, delay: 120, delayOnTouchOnly: true, ghostClass: 'opacity-40',
+            onEnd: async (e) => {
+                if (e.from === e.to && e.oldIndex === e.newIndex) return;
+                try {
+                    await api(cfg.url.replace('ID', e.item.dataset.id), 'POST', { [cfg.field]: e.to.dataset.col, position: e.newIndex });
+                    this.hitung();
+                } catch (err) {
+                    e.from.insertBefore(e.item, e.from.children[e.oldIndex] || null);
+                    kabar(err.message, true);
+                }
+            },
+        }));
+    },
+    hitung() {
+        this.$el.querySelectorAll('[data-col]').forEach((el) => {
+            const cards = [...el.querySelectorAll('[data-id]')];
+            const head = this.$el.querySelector(`[data-head="${el.dataset.col}"]`);
+            if (!head) return;
+            head.querySelector('[data-n]').textContent = cards.length;
+            const sum = head.querySelector('[data-sum]');
+            if (sum) sum.textContent = rupiah(cards.reduce((a, c) => a + Number(c.dataset.value || 0), 0));
+        });
+    },
+});
+
+/** Baris barang untuk penawaran, deal, dan pesanan. */
+export const itemsEditor = (rows, products, opt = {}) => ({
+    rows: rows.length ? rows : [{ product_id: '', name: '', qty: 1, price: 0, discount: 0 }], products, discount: opt.discount || 0, tax: opt.tax || 0, shipping: opt.shipping || 0,
+    add() { this.rows.push({ product_id: '', name: '', qty: 1, price: 0, discount: 0 }); },
+    pick(r) { const p = this.products.find((x) => String(x.id) === String(r.product_id)); if (p) { r.name = p.name; r.price = p.price; } },
+    line(r) { return r.qty * r.price * (1 - (r.discount || 0) / 100); },
+    get sub() { return this.rows.reduce((a, r) => a + this.line(r), 0); },
+    get taxed() { return Math.max(0, this.sub - this.discount) * (this.tax / 100); },
+    get total() { return Math.max(0, this.sub - this.discount) + this.taxed + Number(this.shipping || 0); },
+    rp: rupiah,
+});
+
+/** Daftar aksi untuk otomasi dan makro. */
+export const actionsEditor = (rows, meta) => ({
+    rows: (rows || []).map((r) => ({ ...r })), meta,
+    kind(t) { return this.meta.actions[t]?.[1] || 'text'; },
+    add() { this.rows.push({ type: 'send_message', value: '' }); },
+    move(i, d) { const j = i + d; if (j < 0 || j >= this.rows.length) return; [this.rows[i], this.rows[j]] = [this.rows[j], this.rows[i]]; },
+});
+
+/** Syarat segmen dan otomasi. */
+export const rulesEditor = (rows, meta, match = 'all') => ({
+    rows: (rows || []).map((r) => ({ ...r })), meta, match, count: null,
+    kind(f) { return this.meta.fields[f]?.[1] || 'text'; },
+    ops(f) { return this.meta.ops[this.kind(f)] || this.meta.ops.default || this.meta.ops; },
+    add() { const f = Object.keys(this.meta.fields)[0]; this.rows.push({ field: f, op: Object.keys(this.ops(f))[0], value: '' }); },
+    fix(r) { if (!this.ops(r.field)[r.op]) r.op = Object.keys(this.ops(r.field))[0]; r.value = ''; },
+    async hitung(url) { try { this.count = (await api(url, 'POST', { rules: this.rows, match: this.match })).count; } catch (e) { kabar(e.message, true); } },
+});
+
+/** Langkah rangkaian pesan. */
+export const stepsEditor = (rows) => ({
+    rows: rows?.length ? rows.map((r) => ({ days: 0, hours: 0, body: '', template_id: '', ...r })) : [{ days: 0, hours: 1, body: '', template_id: '' }],
+    add() { this.rows.push({ days: 1, hours: 0, body: '', template_id: '' }); },
+});
+
+/** Kolom formulir lead. */
+export const fieldsEditor = (rows) => ({
+    rows: rows.map((r) => ({ required: false, options: '', ...r })),
+    add(type = 'text') { this.rows.push({ key: 'isian_' + Math.random().toString(36).slice(2, 7), label: 'Isian baru', type, required: false, options: '' }); },
+    move(i, d) { const j = i + d; if (j < 0 || j >= this.rows.length) return; [this.rows[i], this.rows[j]] = [this.rows[j], this.rows[i]]; },
+});
+
+/** Toko publik: keranjang, ongkir, checkout. */
+export const store = (cfg) => ({
+    products: cfg.products, cart: {}, q: '', cat: '', step: 'toko', dest: '', destId: '', dests: [], rates: [], rate: null, busy: false,
+    init() { if (cfg.add && this.find(cfg.add)) this.plus(this.find(cfg.add)); },
+    find(id) { return this.products.find((p) => p.id === Number(id)); },
+    get shown() { const q = this.q.toLowerCase(); return this.products.filter((p) => (!this.cat || p.category === this.cat) && (!q || p.name.toLowerCase().includes(q))); },
+    get lines() { return Object.entries(this.cart).filter(([, n]) => n > 0).map(([id, n]) => ({ ...this.find(id), n })); },
+    get sub() { return this.lines.reduce((a, l) => a + l.price * l.n, 0); },
+    get weight() { return this.lines.reduce((a, l) => a + l.weight * l.n, 0); },
+    get ship() { return this.rate !== null && this.rates[this.rate] ? this.rates[this.rate].cost : 0; },
+    get total() { return this.sub + this.ship; },
+    plus(p) { const n = (this.cart[p.id] || 0) + 1; if (p.stock !== null && n > p.stock) return kabar('Stok tinggal ' + p.stock, true); this.cart[p.id] = n; this.rates = []; this.rate = null; },
+    minus(p) { this.cart[p.id] = Math.max(0, (this.cart[p.id] || 0) - 1); this.rates = []; this.rate = null; },
+    async cariTujuan() { if (this.dest.length < 3) return; try { this.dests = await api(cfg.dest + '?q=' + encodeURIComponent(this.dest)); } catch (e) { kabar(e.message, true); } },
+    async ongkir() { this.busy = true; try { this.rates = await api(cfg.rates, 'POST', { destination: this.destId, weight: this.weight }); this.rate = this.rates.length ? 0 : null; if (!this.rates.length) kabar('Ongkir ke tujuan ini tidak ditemukan', true); } catch (e) { kabar(e.message, true); } this.busy = false; },
+    rp: rupiah,
+});
+
+export const booking = (cfg) => ({
+    service: cfg.first, date: cfg.today, slots: null, time: '',
+    init() { this.muat(); this.$watch('service', () => this.muat()); this.$watch('date', () => this.muat()); },
+    async muat() { this.slots = null; this.time = ''; if (!this.service || !this.date) return; try { this.slots = await api(`${cfg.url}?service=${this.service}&date=${this.date}`); } catch (e) { this.slots = []; kabar(e.message, true); } },
+});
+
+/** Tanda tangan di kanvas untuk menerima penawaran. */
+export const signature = () => ({
+    data: '', drawing: false,
+    init() {
+        const c = this.$refs.pad, x = c.getContext('2d');
+        const fit = () => { const r = c.getBoundingClientRect(); c.width = r.width * 2; c.height = r.height * 2; x.scale(2, 2); x.lineWidth = 2; x.lineCap = 'round'; x.strokeStyle = '#13201b'; this.data = ''; };
+        fit();
+        const at = (e) => { const r = c.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+        c.addEventListener('pointerdown', (e) => { this.drawing = true; c.setPointerCapture(e.pointerId); x.beginPath(); x.moveTo(...at(e)); });
+        c.addEventListener('pointermove', (e) => { if (!this.drawing) return; x.lineTo(...at(e)); x.stroke(); });
+        c.addEventListener('pointerup', () => { this.drawing = false; this.data = c.toDataURL('image/png'); });
+        this.hapus = () => { x.clearRect(0, 0, c.width, c.height); this.data = ''; };
+    },
+    hapus() {},
+});
+
+/** Formulir broadcast: pratinjau dan perkiraan penerima. */
+export const campaign = (cfg) => ({
+    ...cfg.data, templates: cfg.templates, channels: cfg.channels, est: null, busy: false, goal: '',
+    init() { this.hitung(); ['channel_id', 'audience', 'segment_id', 'tag_id', 'message_template_id', 'fallback_channel_id', 'per_minute'].forEach((k) => this.$watch(k, () => this.hitung())); },
+    get channel() { return this.channels.find((c) => String(c.id) === String(this.channel_id)); },
+    get tpl() { return this.templates.find((t) => String(t.id) === String(this.message_template_id)); },
+    get tplList() { return this.templates.filter((t) => !t.channel_id || String(t.channel_id) === String(this.channel_id)); },
+    get varCount() { const m = [...(this.tpl?.body || '').matchAll(/\{\{(\d+)\}\}/g)].map((x) => +x[1]); return m.length ? Math.max(...m) : 0; },
+    preview(b) {
+        let t = this.tpl && this.channel?.templates ? this.tpl.body : b || '';
+        t = t.replace(/\{\{(\d+)\}\}/g, (_, n) => this.variables[n - 1] || `{{${n}}}`);
+        return t.replace(/\{\{\s*nama_depan\s*\}\}/g, 'Sari').replace(/\{\{\s*nama\s*\}\}/g, 'Sari Wulandari').replace(/\{\{\s*bisnis\s*\}\}/g, cfg.business).replace(/\{\{\s*link\s*\}\}/g, cfg.host + '/k/abc123');
+    },
+    async hitung() { if (!this.channel_id) return; try { this.est = await api(cfg.url, 'POST', { channel_id: this.channel_id, fallback_channel_id: this.fallback_channel_id || null, message_template_id: this.message_template_id || null, audience: this.audience, segment_id: this.segment_id || null, tag_id: this.tag_id || null, per_minute: this.per_minute }); } catch { this.est = null; } },
+    async tulis(url) { if (!this.goal) return kabar('Tulis dulu tujuan pesannya', true); this.busy = true; try { this.body = (await api(url, 'POST', { goal: this.goal })).text; } catch (e) { kabar(e.message, true); } this.busy = false; },
+    rp: rupiah,
+});
+
+/** Check-in kunjungan dengan GPS, tetap tersimpan saat tidak ada sinyal. */
+export const kunjungan = (cfg) => ({
+    busy: false, antre: JSON.parse(localStorage.antreKunjungan || '[]'), contact_id: '', purpose: '',
+    init() { addEventListener('online', () => this.kirimAntre()); if (navigator.onLine) this.kirimAntre(); },
+    lokasi() { return new Promise((ok, no) => navigator.geolocation ? navigator.geolocation.getCurrentPosition((p) => ok({ lat: p.coords.latitude, lng: p.coords.longitude, accuracy: Math.round(p.coords.accuracy) }), () => no(new Error('Lokasi tidak bisa dibaca. Izinkan akses lokasi di browser.')), { enableHighAccuracy: true, timeout: 15000 }) : no(new Error('Perangkat ini tidak punya GPS.'))); },
+    async masuk(planned = null) {
+        this.busy = true;
+        try {
+            const l = await this.lokasi();
+            const d = { ...l, visit_id: planned, contact_id: this.contact_id || null, purpose: this.purpose, at: new Date().toISOString(), client_uuid: crypto.randomUUID() };
+            if (!navigator.onLine) { this.antre.push(d); localStorage.antreKunjungan = JSON.stringify(this.antre); kabar('Tidak ada sinyal. Check-in disimpan dan dikirim nanti.'); }
+            else { await api(cfg.in, 'POST', d); location.reload(); }
+        } catch (e) { kabar(e.message, true); }
+        this.busy = false;
+    },
+    async kirimAntre() {
+        if (!this.antre.length) return;
+        for (const d of [...this.antre]) { try { await api(cfg.in, 'POST', d); this.antre.shift(); } catch { break; } }
+        localStorage.antreKunjungan = JSON.stringify(this.antre);
+        if (!this.antre.length) { kabar('Check-in tertunda sudah terkirim'); setTimeout(() => location.reload(), 1200); }
+    },
+    async keluar(form) {
+        this.busy = true;
+        try { const l = await this.lokasi().catch(() => ({})); const f = new FormData(form); Object.entries(l).forEach(([k, v]) => f.append(k, v)); await api(form.action, 'POST', f); location.reload(); } catch (e) { kabar(e.message, true); }
+        this.busy = false;
+    },
+});

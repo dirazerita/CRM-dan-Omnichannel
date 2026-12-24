@@ -3,8 +3,9 @@
     "private": true,
     "type": "module",
     "scripts": {
-        "build": "vite build",
-        "dev": "vite"
+        "build": "node scripts/icons.mjs && vite build",
+        "dev": "vite",
+        "icons": "node scripts/icons.mjs"
     },
     "devDependencies": {
         "@alpinejs/collapse": "^3.17.6",
@@ -19,8 +20,5 @@
         "sortablejs": "^1.15.7",
         "tailwindcss": "^4.0.0",
         "vite": "^8.0.0"
-    },
-    "optionalDependencies": {
-        "@laravel/multiplex": "^0.4.1"
     }
 }
