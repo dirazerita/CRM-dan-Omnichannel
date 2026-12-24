@@ -152,7 +152,7 @@ class Inbound
         if ($c) {
             if ($c->status !== 'open') {
                 $wasResolved = $c->status === 'resolved';
-                $c->fill(['status' => 'open', 'snoozed_until' => null, 'reopen_count' => $c->reopen_count + ($wasResolved ? 1 : 0), 'resolved_at' => null, 'resolved_by_ai' => false]);
+                $c->fill(['status' => 'open', 'snoozed_until' => null, 'reopen_count' => $c->reopen_count + ($wasResolved && $c->resolved_at ? 1 : 0), 'resolved_at' => null, 'resolved_by_ai' => false]);
                 if ($wasResolved) {
                     $c->bot_active = ! $c->assignee_id && self::botWanted($channel);
                 }
@@ -210,6 +210,9 @@ class Inbound
         ]);
         if ($in->referral && ! $c->referral) {
             $c->referral = $in->referral;
+        }
+        if (($mood = \App\Services\Sentiment::of((string) $m->body)) !== 'netral') {
+            $c->sentiment = $mood;
         }
         Sla::startWaiting($c);
         $c->save();

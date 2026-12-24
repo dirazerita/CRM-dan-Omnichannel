@@ -26,5 +26,7 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(fn (Request $r) => $r->is('api/*', 'mcp') || $r->expectsJson());
+        // abort(422, 'pesan') di halaman biasa kembali ke formulir dengan pesannya.
+        $exceptions->render(fn (\Symfony\Component\HttpKernel\Exception\HttpException $e, Request $r) => $e->getStatusCode() === 422 && ! $r->expectsJson() && ! $r->isMethodSafe() ? back()->withInput($r->except('password'))->with('gagal', $e->getMessage() ?: 'Data belum lengkap.') : null);
         $exceptions->dontFlash(['password', 'password_confirmation', 'credentials', 'secrets']);
     })->create();

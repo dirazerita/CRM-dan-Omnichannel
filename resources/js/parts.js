@@ -159,3 +159,50 @@ export const kunjungan = (cfg) => ({
         this.busy = false;
     },
 });
+
+/** Baca CSV dengan tanda kutip, koma, titik koma, atau tab. */
+export function csv(text) {
+    text = text.replace(/^\uFEFF/, '');
+    const first = text.split(/\r?\n/, 1)[0];
+    const sep = [';', '\t', ','].map((s) => [s, first.split(s).length]).sort((a, b) => b[1] - a[1])[0][0];
+    const out = []; let row = [], cell = '', q = false;
+    for (let i = 0; i < text.length; i++) {
+        const c = text[i];
+        if (q) { if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c; }
+        else if (c === '"') q = true;
+        else if (c === sep) { row.push(cell); cell = ''; }
+        else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(cell); cell = ''; if (row.some((x) => x.trim())) out.push(row); row = []; }
+        else cell += c;
+    }
+    row.push(cell); if (row.some((x) => x.trim())) out.push(row);
+    return out;
+}
+
+export const impor = (targets) => ({
+    targets, head: [], rows: [], map: {}, tag: '', update: true, busy: false, maju: 0, hasil: null,
+    async baca(file) {
+        if (!file) return;
+        if (/\.xlsx?$/i.test(file.name)) return kabar('Simpan dulu sebagai CSV dari Excel.', true);
+        const all = csv(await file.text());
+        if (all.length < 2) return kabar('Berkasnya kosong atau hanya berisi judul kolom.', true);
+        this.head = all[0]; this.rows = all.slice(1);
+        const guess = { name: /^(nama|name|full ?name|nama lengkap)/i, phone: /(hp|telp|telepon|phone|whatsapp|wa|nomor|mobile)/i, email: /mail/i, company: /(perusahaan|company|instansi)/i, city: /(kota|city|kabupaten)/i, province: /prov/i, address: /(alamat|address)/i, birthday: /(lahir|birth|ultah)/i, job_title: /(jabatan|title|posisi)/i, source: /(sumber|source)/i, tags: /(label|tag)/i };
+        const used = new Set();
+        this.head.forEach((h, i) => { const k = Object.keys(guess).find((x) => !used.has(x) && guess[x].test(h)) || Object.keys(this.targets).find((x) => this.targets[x].toLowerCase() === h.trim().toLowerCase() && !used.has(x)) || ''; this.map[i] = k; used.add(k); });
+    },
+    async kirim() {
+        if (!Object.values(this.map).some((v) => ['name', 'phone', 'email'].includes(v))) return kabar('Pilih kolom untuk nama, nomor HP, atau email dulu.', true);
+        this.busy = true;
+        const sum = { new: 0, updated: 0, skipped: 0, errors: [] };
+        try {
+            for (let i = 0; i < this.rows.length; i += 100) {
+                const rows = this.rows.slice(i, i + 100).map((r, n) => { const o = { _row: i + n + 2 }; Object.entries(this.map).forEach(([c, k]) => { if (k) o[k] = r[c]; }); return o; });
+                const d = await api('/app/kontak/impor', 'POST', { rows, tag: this.tag || null, update: this.update });
+                sum.new += d.new; sum.updated += d.updated; sum.skipped += d.skipped; sum.errors.push(...d.errors);
+                this.maju = Math.round((100 * Math.min(i + 100, this.rows.length)) / this.rows.length);
+            }
+            this.hasil = sum;
+        } catch (e) { kabar(e.message + ' Sebagian kontak mungkin sudah masuk; aman untuk diulang.', true); }
+        this.busy = false;
+    },
+});

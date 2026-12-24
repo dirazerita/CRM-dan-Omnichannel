@@ -1,0 +1,4 @@
+<form method="post" action="{{ route('files.store', [$type, $id]) }}" enctype="multipart/form-data" class="mb-3">@csrf<label class="btn btn-sm"><x-i name="upload" /> Unggah berkas<input type="file" name="file" class="hidden" onchange="this.form.submit()"></label></form>
+@forelse ($files as $f)
+    <div class="flex items-center gap-2.5 border-b py-2 last:border-0"><x-i name="file" class="text-muted" /><a href="{{ asset('storage/'.$f->path) }}" target="_blank" class="min-w-0 flex-1 truncate font-medium hover:underline">{{ $f->name }}</a><span class="text-[12.5px] text-muted">{{ round($f->size / 1024) }} KB</span><form method="post" action="{{ route('files.store', [$type, $id]) }}">@csrf<input type="hidden" name="hapus" value="{{ $f->id }}"><button class="p-1 text-muted hover:text-bad" aria-label="Hapus berkas"><x-i name="trash-2" /></button></form></div>
+@empty<p class="text-muted">Belum ada berkas.</p>@endforelse

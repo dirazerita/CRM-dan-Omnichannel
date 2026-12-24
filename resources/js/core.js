@@ -27,6 +27,7 @@ export const kabar = (text, bad = false) => window.dispatchEvent(new CustomEvent
 export const rupiah = (n) => 'Rp' + Math.round(n || 0).toLocaleString('id-ID');
 window.kabar = kabar;
 window.rupiah = rupiah;
+window.api = api;
 window.salin = async (text) => {
     try { await navigator.clipboard.writeText(text); kabar('Disalin'); } catch { prompt('Salin teks ini:', text); }
 };

@@ -101,7 +101,7 @@ class BotDispatcher
     private static function keepWaiting(Conversation $c, ?Message $m): void
     {
         $c->refresh();
-        $c->fill(['waiting_since' => $m?->created_at ?? now(), 'unread_count' => max(1, $c->unread_count)]);
+        $c->fill(['waiting_since' => $m?->created_at ?? now(), 'unread_count' => max(1, $c->unread_count)] + ($m ? ['last_preview' => $m->preview(), 'last_direction' => 'in'] : []));
         Sla::startWaiting($c);
         $c->save();
     }

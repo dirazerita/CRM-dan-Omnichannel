@@ -1,0 +1,7 @@
+<x-layout title="Perusahaan">
+    <x-page title="Perusahaan" :sub="angka($rows->total()).' perusahaan'">@if (izin('contacts.edit'))<button type="button" class="btn btn-primary" x-on:click="$dispatch('buka', 'baru')"><x-i name="plus" /> Perusahaan baru</button>@endif</x-page>
+    <form class="mb-4"><input class="input !w-72 max-sm:!w-full" name="q" value="{{ request('q') }}" placeholder="Cari nama, kota, bidang" aria-label="Cari perusahaan"></form>
+    <div class="card overflow-x-auto">@if ($rows->isEmpty())<x-empty icon="building-2" title="Belum ada perusahaan" />@else<table class="tbl"><thead><tr><th>Perusahaan</th><th>Bidang</th><th>Kota</th><th>Pemilik</th><th class="text-right">Kontak</th><th class="text-right">Deal terbuka</th><th class="text-right">Deal menang</th></tr></thead><tbody>@foreach ($rows as $c)<tr><td><a href="{{ route('companies.show', $c) }}" class="font-bold hover:underline">{{ $c->name }}</a></td><td>{{ $c->industry }}</td><td>{{ $c->city }}</td><td>{{ $c->owner?->name }}</td><td class="text-right">{{ $c->contacts_count }}</td><td class="text-right tabular-nums">{{ rupiah($c->open_value) }}</td><td class="text-right tabular-nums">{{ rupiah($c->won_value) }}</td></tr>@endforeach</tbody></table>@endif</div>
+    {{ $rows->links() }}
+    <x-modal id="baru" title="Perusahaan baru" wide><form method="post" action="{{ route('companies.store') }}">@csrf @include('contacts._company')<button class="btn btn-primary mt-5 w-full">Simpan</button></form></x-modal>
+</x-layout>

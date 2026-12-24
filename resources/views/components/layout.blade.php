@@ -109,7 +109,7 @@
 </div>
 
 <div class="fixed bottom-20 right-4 z-[60] flex w-80 max-w-[90vw] flex-col gap-2 lg:bottom-5" aria-live="polite" x-data="{ list: [] }" x-on:kabar.window="const id = Date.now() + Math.random(); list.push({ id, ...$event.detail }); setTimeout(() => list = list.filter(x => x.id !== id), $event.detail.bad ? 8000 : 4500)"
-     x-init="@if (session('ok')) $nextTick(() => $dispatch('kabar', { text: @js(session('ok')) })) @endif; @if (session('gagal')) $nextTick(() => $dispatch('kabar', { text: @js(session('gagal')), bad: true })) @elseif ($errors->any()) $nextTick(() => $dispatch('kabar', { text: @js($errors->first()), bad: true })) @endif">
+     x-init="@js(array_values(array_filter([session('ok') ? ['text' => session('ok')] : null, session('gagal') || $errors->any() ? ['text' => session('gagal') ?? $errors->first(), 'bad' => true] : null]))).forEach(k => $nextTick(() => $dispatch('kabar', k)))">
     <template x-for="t in list" :key="t.id"><div x-transition class="flex items-start gap-2.5 rounded-xl border bg-panel p-3 shadow-xl" role="status"><span class="mt-1.5 size-2 shrink-0 rounded-full" :class="t.bad ? 'bg-bad' : 'bg-good'"></span><p class="flex-1" x-text="t.text"></p><button type="button" x-on:click="list = list.filter(x => x.id !== t.id)" aria-label="Tutup"><x-i name="x" class="text-muted" /></button></div></template>
 </div>
 </body>

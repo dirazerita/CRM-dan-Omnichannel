@@ -77,7 +77,7 @@ class Automation
         $actual = match ($field) {
             'message' => $ctx['message']->body ?? '', 'channel' => $conv?->channel?->type, 'contact_tag' => $c?->tags()->pluck('name')->all() ?? [], 'contact_source' => $c?->source, 'contact_city' => $c?->city,
             'contact_score' => $c?->score, 'lifecycle' => $c?->lifecycle_stage_id, 'hours' => BusinessHours::isOpen() ? 'open' : 'closed', 'assignee' => $conv?->assignee_id ? '1' : '0', 'priority' => $conv?->priority ?? ($ctx['ticket']->priority ?? null),
-            'sentiment' => $conv?->sentiment, 'deal_value' => $ctx['deal']->value ?? null, 'deal_stage' => $ctx['deal']->stage_id ?? null, 'order_total' => $ctx['order']->total ?? null, 'ticket_category' => $ctx['ticket']->category ?? null,
+            'sentiment' => isset($ctx['message']->body) ? Sentiment::of((string) $ctx['message']->body) : $conv?->sentiment, 'deal_value' => $ctx['deal']->value ?? null, 'deal_stage' => $ctx['deal']->stage_id ?? null, 'order_total' => $ctx['order']->total ?? null, 'ticket_category' => $ctx['ticket']->category ?? null,
             'survey_score' => $ctx['data']['score'] ?? null, 'tag_added' => $ctx['data']['tag'] ?? null, 'data' => json_encode($ctx['data'] ?? []),
             default => str_starts_with($field, 'var.') ? ($ctx['vars'][substr($field, 4)] ?? '') : null,
         };

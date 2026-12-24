@@ -43,7 +43,10 @@ class Outbound
     /** Perbarui percakapan begitu balasan dibuat, tanpa menunggu kanal menjawab. */
     public static function afterSent(Conversation $c, Message $m, bool $human): void
     {
-        $c->fill(['last_preview' => $m->preview(), 'last_direction' => 'out', 'last_message_at' => now()]);
+        // Broadcast tidak menimpa chat yang masih menunggu balasan.
+        if (! $m->campaign_id || ! $c->waiting_since) {
+            $c->fill(['last_preview' => $m->preview(), 'last_direction' => 'out', 'last_message_at' => now()]);
+        }
         if ($m->sender_type !== 'system' && ! $m->campaign_id) {
             if ($human && ! $c->first_response_at && $c->last_inbound_at) {
                 $from = $c->messages()->where('direction', 'in')->oldest('id')->value('created_at') ?? $c->created_at;
@@ -169,7 +172,9 @@ class Outbound
         }
 
         return Conversation::create([
-            'channel_id' => $channel->id, 'contact_id' => $contact->id, 'contact_identity_id' => $identity->id, 'kind' => $kind, 'team_id' => $channel->team_id, 'status' => 'open',
+            'channel_id' => $channel->id, 'contact_id' => $contact->id, 'contact_identity_id' => $identity->id, 'kind' => $kind, 'team_id' => $channel->team_id,
+            // Pesan otomatis tidak memenuhi inbox. Percakapan terbuka begitu pelanggan menjawab.
+            'status' => 'resolved',
             // Belum ada pesan masuk, jadi jendela balasan dianggap tertutup untuk kanal yang memakainya.
             'window_expires_at' => ($channel->def()['window'] ?? null) ? now()->subMinute() : null,
         ])->fresh(['channel', 'contact', 'identity']);

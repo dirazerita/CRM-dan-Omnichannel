@@ -14,7 +14,7 @@ class Workspace extends Model
 
     public function users()
     {
-        return $this->belongsToMany(User::class)->withPivot(['role_id', 'is_active', 'availability', 'max_chats', 'skills', 'last_assigned_at'])->withTimestamps();
+        return $this->belongsToMany(User::class, 'workspace_user')->withPivot(['role_id', 'is_active', 'availability', 'max_chats', 'skills', 'last_assigned_at'])->withTimestamps();
     }
 
     public function activeUsers()

@@ -58,7 +58,8 @@ class Reports
 
     public static function inbox(Carbon $a, Carbon $b, ?int $channel = null): array
     {
-        $q = fn () => Conversation::whereBetween('created_at', [$a, $b])->when($channel, fn ($x) => $x->where('channel_id', $channel));
+        // Percakapan yang hanya berisi pesan otomatis tidak dihitung.
+        $q = fn () => Conversation::whereNotNull('last_inbound_at')->whereBetween('created_at', [$a, $b])->when($channel, fn ($x) => $x->where('channel_id', $channel));
         $m = fn () => Message::whereBetween('created_at', [$a, $b])->when($channel, fn ($x) => $x->where('channel_id', $channel));
         $first = $q()->whereNotNull('first_response_seconds')->pluck('first_response_seconds')->sort()->values();
         $resolved = $q()->whereNotNull('resolved_at')->get(['created_at', 'resolved_at', 'resolved_by_ai']);

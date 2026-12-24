@@ -24,7 +24,7 @@ class User extends Authenticatable
 
     public function workspaces()
     {
-        return $this->belongsToMany(Workspace::class)->withPivot(['role_id', 'is_active', 'availability', 'max_chats', 'skills', 'last_assigned_at'])->withTimestamps();
+        return $this->belongsToMany(Workspace::class, 'workspace_user')->withPivot(['role_id', 'is_active', 'availability', 'max_chats', 'skills', 'last_assigned_at'])->withTimestamps();
     }
 
     public function teams()

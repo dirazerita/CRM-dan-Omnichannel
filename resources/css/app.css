@@ -112,7 +112,7 @@
     .menu-item:hover, .menu-item.on { background: var(--soft); }
     .link { color: var(--brand-text); font-weight: 600; }
     .link:hover { text-decoration: underline; }
-    .bubble { max-width: min(36rem, 82%); padding: 0.5rem 0.75rem; border-radius: 0.9rem; overflow-wrap: anywhere; white-space: pre-wrap; }
+    .bubble { padding: 0.5rem 0.75rem; border-radius: 0.9rem; overflow-wrap: anywhere; }
     .bubble-in { background: var(--panel); border: 1px solid var(--line); border-bottom-left-radius: 0.25rem; }
     .bubble-out { background: var(--brand-soft); border-bottom-right-radius: 0.25rem; }
     .bubble-ai { background: color-mix(in srgb, var(--info) 12%, var(--panel)); border-bottom-right-radius: 0.25rem; }
