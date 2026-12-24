@@ -59,7 +59,7 @@ class Knowledge
 
     public static function indexArticle(KbArticle $a): void
     {
-        $a->status === 'published' && $a->use_for_ai ? self::index('article', $a->id, $a->title, trim(strip_tags(Str::markdown($a->body)))) : self::forget('article', $a->id);
+        $a->status === 'published' && ($a->use_for_ai ?? true) ? self::index('article', $a->id, $a->title, trim(strip_tags(Str::markdown($a->body)))) : self::forget('article', $a->id);
     }
 
     /** @return list<string> */

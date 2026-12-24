@@ -387,7 +387,7 @@ class DemoSeeder extends Seeder
             Models\Call::create(['contact_id' => $contacts[$ci]->id, 'user_id' => $this->u['sales']->id, 'direction' => $dir, 'duration' => $dur, 'outcome' => $o, 'phone' => $contacts[$ci]->phone, 'status' => $dur ? 'completed' : 'no-answer', 'created_at' => $now->copy()->subHours(30 + $ci)]);
         }
         Models\Visit::create(['user_id' => $this->u['sales']->id, 'contact_id' => $contacts[1]->id, 'purpose' => 'Antar contoh kopi', 'planned_at' => $now->copy()->addDays(1)]);
-        foreach (Models\Conversation::where('status', 'resolved')->latest('id')->limit(12)->get() as $c) {
+        foreach (Models\Conversation::where('status', 'resolved')->whereNotNull('last_inbound_at')->latest('id')->limit(12)->get() as $c) {
             \App\Ai\Assist::review($c);
         }
         Models\AdCost::create(['ad_id' => 'demo-ad-1', 'name' => 'Promo reseller akhir tahun', 'period' => $now->copy()->timezone('Asia/Jakarta')->format('Y-m'), 'cost' => 750000]);

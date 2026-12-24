@@ -25,7 +25,7 @@ class WebhookController extends Controller
         return Tenant::run($ch->workspace_id, function () use ($r, $ch) {
             abort_if($ch->is_demo || ! $ch->is_active, 404);
             $driver = $ch->driver();
-            if ($res = $driver->challenge($r)) {
+            if ($r->isMethod('get') && ($res = $driver->challenge($r))) {
                 return $res;
             }
             abort_if($r->isMethod('get'), 404);

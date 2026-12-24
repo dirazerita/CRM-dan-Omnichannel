@@ -16,7 +16,7 @@
     "src": "node_modules/@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-vietnamese-wght-normal.woff2"
   },
   "node_modules/qrcode/lib/browser.js": {
-    "file": "assets/browser-D2yV933K.js",
+    "file": "assets/browser-BZxNOFF6.js",
     "name": "browser",
     "src": "node_modules/qrcode/lib/browser.js",
     "isDynamicEntry": true,
@@ -25,7 +25,7 @@
     ]
   },
   "resources/css/app.css": {
-    "file": "assets/app-BOQSY6BM.css",
+    "file": "assets/app-JpLweOe_.css",
     "name": "app",
     "names": [
       "app.css"
@@ -40,7 +40,7 @@
     ]
   },
   "resources/js/app.js": {
-    "file": "assets/app-BBryfG1I.js",
+    "file": "assets/app-Cw8VGyFI.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,

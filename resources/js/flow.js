@@ -9,6 +9,8 @@ export const flowBuilder = (cfg) => ({
     init() {
         this.$nextTick(() => { this.tick++; if (innerWidth < 640) this.zoom = 0.7; });
         this.$watch('nodes', () => { this.ubah(); this.$nextTick(() => this.tick++); });
+        this.$watch('zoom', () => this.$nextTick(() => this.tick++));
+        this.$watch('edges', () => this.$nextTick(() => this.tick++));
         addEventListener('beforeunload', (e) => { if (this.dirty) e.preventDefault(); });
     },
     get node() { return this.nodes.find((n) => n.id === this.sel); },

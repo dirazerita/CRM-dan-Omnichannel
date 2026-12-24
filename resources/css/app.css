@@ -63,6 +63,7 @@
 [x-cloak] { display: none !important; }
 
 @layer base {
+    .grid > * { min-width: 0; }
     html { -webkit-text-size-adjust: 100%; }
     body { background: var(--bg); color: var(--ink); font-family: var(--font-sans); font-size: 14px; line-height: 1.5; }
     *, ::before, ::after { border-color: var(--line); }

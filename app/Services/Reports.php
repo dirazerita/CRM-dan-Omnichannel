@@ -195,7 +195,7 @@ class Reports
             'owner_id', 'assignee_id', 'user_id' => Tenant::get()->users()->pluck('name', 'users.id'),
             'channel_id' => Channel::pluck('name', 'id'), 'stage_id' => \App\Models\Stage::pluck('name', 'id'), 'lifecycle_stage_id' => \App\Models\LifecycleStage::pluck('name', 'id'),
             'status' => collect($class === Conversation::class ? Conversation::STATUSES : ($class === Ticket::class ? Ticket::STATUSES : ($class === Order::class ? Order::STATUSES : ['open' => 'Terbuka', 'won' => 'Menang', 'lost' => 'Kalah']))),
-            'priority' => collect(Conversation::PRIORITIES), 'payment_status' => collect(Order::PAYMENT), default => collect(),
+            'priority' => collect(Conversation::PRIORITIES), 'source' => $rows->keys()->mapWithKeys(fn ($k) => [$k => $k ? sumber($k) : 'Tidak diisi']), 'payment_status' => collect(Order::PAYMENT), default => collect(),
         };
 
         return $rows->map(fn ($v, $g) => ['label' => (string) ($names[$g] ?? ($g === '' || $g === null ? 'Tidak diisi' : $g)), 'value' => round((float) $v, 1)])->sortByDesc('value')->take(20)->values()->all();

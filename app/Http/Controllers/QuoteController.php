@@ -57,7 +57,7 @@ class QuoteController extends Controller
         $q->tax_rate = $d['tax_rate'] ?? 0;
         $q->save();
         $q->items()->delete();
-        $q->items()->createMany(collect($d['items'])->map(fn ($i) => ['product_id' => $i['product_id'] ?: null, 'name' => $i['name'], 'qty' => $i['qty'], 'price' => $i['price'], 'discount' => $i['discount'] ?? 0])->all());
+        $q->items()->createMany(collect($d['items'])->map(fn ($i) => ['product_id' => $i['product_id'] ?? null, 'name' => $i['name'], 'qty' => $i['qty'], 'price' => $i['price'], 'discount' => $i['discount'] ?? 0])->all());
         $q->recalculate();
 
         return $q->fresh('items');

@@ -296,7 +296,7 @@ class ContactController extends Controller
     public function join(Contact $to, Contact $from): void
     {
         DB::transaction(function () use ($to, $from) {
-            foreach (['conversations', 'contact_identities', 'deals', 'tickets', 'orders', 'tasks', 'bookings', 'timeline', 'quotes', 'calls', 'visits', 'survey_responses', 'loyalty_transactions', 'conversion_events', 'form_submissions', 'widget_visitors', 'sequence_enrollments'] as $t) {
+            foreach (['conversations', 'contact_identities', 'deals', 'tickets', 'orders', 'tasks', 'bookings', 'timeline', 'quotes', 'calls', 'visits', 'survey_responses', 'loyalty_transactions', 'conversion_events', 'form_submissions', 'widget_visitors', 'sequence_enrollments', 'automation_logs'] as $t) {
                 DB::table($t)->where('contact_id', $from->id)->update(['contact_id' => $to->id]);
             }
             Note::where('notable_type', 'contact')->where('notable_id', $from->id)->update(['notable_id' => $to->id]);
@@ -313,6 +313,8 @@ class ContactController extends Controller
             $to->opted_out_at = $to->opted_out_at ?? $from->opted_out_at;
             $name = $from->name;
             DB::table('taggables')->where('taggable_type', 'contact')->where('taggable_id', $from->id)->delete();
+            // Satu kontak hanya boleh sekali di tiap broadcast; sisanya ikut pindah supaya hitungannya tetap.
+            DB::table('campaign_recipients')->where('contact_id', $from->id)->whereNotIn('campaign_id', DB::table('campaign_recipients')->where('contact_id', $to->id)->pluck('campaign_id'))->update(['contact_id' => $to->id]);
             DB::table('campaign_recipients')->where('contact_id', $from->id)->delete();
             $from->delete();
             $to->save();

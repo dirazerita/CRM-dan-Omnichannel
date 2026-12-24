@@ -30,9 +30,25 @@ if (! function_exists('ringkas')) {
 }
 
 if (! function_exists('angka')) {
+    /** Angka gaya Indonesia. Nol di belakang koma tidak ditulis: 2,50 menjadi 2,5 dan 1,00 menjadi 1. */
     function angka(float|int|string|null $n, int $dec = 0): string
     {
-        return number_format((float) $n, $dec, ',', '.');
+        $s = number_format((float) $n, $dec, ',', '.');
+
+        return $dec ? rtrim(rtrim($s, '0'), ',') : $s;
+    }
+}
+
+if (! function_exists('sumber')) {
+    /** Nama asal kontak atau pesanan yang enak dibaca. */
+    function sumber(?string $s): string
+    {
+        if (! $s) {
+            return '-';
+        }
+        $t = \App\Omni\ChannelTypes::all();
+
+        return \App\Services\Orders::SOURCES[$s] ?? $t[$s]['short'] ?? ['ad' => 'Iklan', 'formulir' => 'Formulir', 'booking' => 'Booking', 'tiket' => 'Tiket', 'webhook' => 'Webhook', 'repeat' => 'Belanja lagi', 'portal' => 'Halaman tiket', 'deals' => 'Deal'][$s] ?? ucfirst($s);
     }
 }
 

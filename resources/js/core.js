@@ -99,7 +99,7 @@ export const grafik = (cfg) => ({
                     label: s.label, data: s.data,
                     backgroundColor: ring ? cfg.labels.map((_, k) => col[k % col.length]) : line ? col[i] + '22' : col[i],
                     borderColor: ring ? css('--panel') : col[i], borderWidth: ring ? 2 : line ? 2 : 0, fill: line && cfg.series.length === 1,
-                    pointRadius: 0, pointHoverRadius: 4, tension: 0.25, borderRadius: 4, maxBarThickness: 34,
+                    pointRadius: 0, pointHoverRadius: 4, tension: 0.3, cubicInterpolationMode: 'monotone', borderRadius: 4, maxBarThickness: 34,
                 })),
             },
             options: {
