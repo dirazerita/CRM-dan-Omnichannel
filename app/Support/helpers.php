@@ -1,0 +1,99 @@
+<?php
+
+use App\Support\Tenant;
+use Carbon\CarbonInterface;
+
+if (! function_exists('rupiah')) {
+    function rupiah(float|int|string|null $n): string
+    {
+        $cur = Tenant::get()?->currency ?? 'IDR';
+
+        return ($cur === 'IDR' ? 'Rp' : $cur.' ').number_format((float) $n, $cur === 'IDR' ? 0 : 2, ',', '.');
+    }
+}
+
+if (! function_exists('ringkas')) {
+    /** Angka ringkas: 1.250.000 menjadi 1,3 jt. */
+    function ringkas(float|int|null $n): string
+    {
+        $n = (float) $n;
+        foreach ([[1e9, 'M'], [1e6, 'jt'], [1e3, 'rb']] as [$div, $unit]) {
+            if (abs($n) >= $div) {
+                $v = $n / $div;
+
+                return str_replace(',0', '', number_format($v, abs($v) >= 100 ? 0 : 1, ',', '.')).' '.$unit;
+            }
+        }
+
+        return number_format($n, 0, ',', '.');
+    }
+}
+
+if (! function_exists('angka')) {
+    function angka(float|int|string|null $n, int $dec = 0): string
+    {
+        return number_format((float) $n, $dec, ',', '.');
+    }
+}
+
+if (! function_exists('tz')) {
+    function tz(): string
+    {
+        return Tenant::get()?->timezone ?? 'Asia/Jakarta';
+    }
+}
+
+if (! function_exists('waktu')) {
+    /** Tampilkan waktu di zona ruang kerja. */
+    function waktu(CarbonInterface|string|null $t, string $format = 'j M Y H:i'): string
+    {
+        if (! $t) {
+            return '-';
+        }
+
+        return \Carbon\Carbon::parse($t)->timezone(tz())->locale('id')->translatedFormat($format);
+    }
+}
+
+if (! function_exists('lalu')) {
+    function lalu(CarbonInterface|null $t): string
+    {
+        return $t ? $t->locale('id')->diffForHumans() : '-';
+    }
+}
+
+if (! function_exists('dari_lokal')) {
+    /** Masukan tanggal dari formulir (zona ruang kerja) menjadi UTC. */
+    function dari_lokal(?string $value): ?\Carbon\Carbon
+    {
+        return $value ? \Carbon\Carbon::parse($value, tz())->utc() : null;
+    }
+}
+
+if (! function_exists('durasi')) {
+    function durasi(float|int|null $seconds): string
+    {
+        if ($seconds === null) {
+            return '-';
+        }
+        $s = (int) round($seconds);
+        if ($s < 60) {
+            return $s.' dtk';
+        }
+        if ($s < 3600) {
+            return intdiv($s, 60).' mnt';
+        }
+        if ($s < 86400) {
+            return intdiv($s, 3600).' j '.intdiv($s % 3600, 60).' mnt';
+        }
+
+        return intdiv($s, 86400).' hr '.intdiv($s % 86400, 3600).' j';
+    }
+}
+
+if (! function_exists('izin')) {
+    function izin(string $permission): bool
+    {
+        return (bool) auth()->user()?->hasPermission($permission);
+    }
+}
