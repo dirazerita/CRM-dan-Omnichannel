@@ -24,7 +24,6 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
-import androidx.test.uiautomator.Until
 import org.junit.Rule
 import org.junit.Test
 import java.io.File
@@ -95,7 +94,15 @@ class AlurTest {
         foto("8-telepon")
         r.onNodeWithText("Buka layar telepon").performClick()
         val hp = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
-        if (!hp.wait(Until.hasObject(By.textContains("Terima telepon masuk")), 60_000)) {
+        // Waktu Compose hanya berjalan lewat aturan uji, jadi menunggunya juga lewat aturan itu.
+        val muncul = runCatching {
+            r.waitUntil(60_000) {
+                // Emulator yang lambat kadang menampilkan dialog "tidak menanggapi" di atas aplikasi.
+                hp.findObject(By.text("Wait"))?.click()
+                hp.hasObject(By.textContains("Terima telepon masuk"))
+            }
+        }.isSuccess
+        if (!muncul) {
             // Isi layar ditulis ke pesan galat, karena gambar hasil uji tidak selalu bisa diunduh.
             val isi = java.io.ByteArrayOutputStream().also { hp.dumpWindowHierarchy(it) }.toString("UTF-8")
             error("Layar telepon tidak termuat. Isi layar: " + Regex("(?:text|content-desc)=\"([^\"]+)\"").findAll(isi).map { it.groupValues[1] }.joinToString(" | ").take(1500))

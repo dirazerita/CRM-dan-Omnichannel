@@ -14,6 +14,7 @@ Route::post('webhook/suara/{slug}/{step}/{call?}/{leg?}', \App\Http\Controllers\
 Route::post('masuk/saml/{slug}', [\App\Http\Controllers\SsoController::class, 'acs'])->middleware('throttle:30,1')->name('sso.acs');
 Route::get('masuk/saml/{slug}/metadata', [\App\Http\Controllers\SsoController::class, 'metadata'])->name('sso.meta');
 Route::post('webhook-masuk/{token}', [WebhookController::class, 'incoming'])->middleware('throttle:120,1')->name('webhook.incoming');
+Route::match(['get', 'post'], 'webhook-aplikasi/{app}/{token}', [WebhookController::class, 'app'])->middleware('throttle:600,1')->name('webhook.app');
 Route::post('bayar/notifikasi/midtrans', [PaymentNoticeController::class, 'midtrans'])->name('pay.midtrans');
 Route::post('bayar/notifikasi/xendit', [PaymentNoticeController::class, 'xendit'])->name('pay.xendit');
 

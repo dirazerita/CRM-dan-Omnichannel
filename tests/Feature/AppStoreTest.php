@@ -27,8 +27,8 @@ class AppStoreTest extends TestCase
     {
         $w = $this->demo();
         $this->as('owner');
-        Http::fake(['*' => Http::response(['ok' => true])]);
-        $val = ['url' => 'https://hook.uji/rahasia-abc', 'token' => 'tok', 'key' => 'k-us21', 'list' => '7', 'chat_id' => '-1', 'base' => 'app1', 'table' => 'Lead', 'database' => 'db1', 'secret' => 's', 'measurement_id' => 'G-1', 'shop' => 'uji'];
+        Http::fake(['account.accurate.id/*' => Http::response(['d' => ['database' => ['host' => 'https://zeus.accurate.id']]]), '*' => Http::response(['ok' => true, 's' => true])]);
+        $val = ['url' => 'https://hook.uji/rahasia-abc', 'token' => 'tok', 'key' => 'k-us21', 'list' => '7', 'chat_id' => '-1', 'base' => 'app1', 'table' => 'Lead', 'database' => 'db1', 'secret' => 's', 'measurement_id' => 'G-1', 'shop' => 'uji', 'email' => 'agen@uji.test', 'client' => 'klien', 'customer' => 'C.1', 'item' => 'JASA'];
         foreach (Catalog::all() as $k => $a) {
             $this->get('/app/aplikasi/'.$k)->assertOk()->assertSee($a['name']);
             $this->post('/app/aplikasi/'.$k, ['f' => collect($a['fields'])->mapWithKeys(fn ($f) => [$f[0] => $val[$f[0]]])->all(), 'events' => $a['events'], 'is_active' => 1])->assertSessionHasNoErrors()->assertSessionHas('ok');
@@ -39,7 +39,7 @@ class AppStoreTest extends TestCase
         Tenant::set($w);
         $o = Orders::create(Contact::create(['name' => '=HYPERLINK("x")', 'phone' => '6281200001111', 'email' => 'beli@contoh.com']), [['name' => 'Kopi', 'qty' => 2, 'price' => 50000]]);
         $p = EventBus::payload('order.paid', ['order' => $o->fresh(), 'contact' => $o->contact]);
-        foreach (AppInstall::get()->reject(fn ($x) => Catalog::get($x->app)['kind'] === 'shop') as $x) {
+        foreach (AppInstall::get()->filter(fn ($x) => Catalog::get($x->app)['kind'] === 'event') as $x) {
             $this->assertTrue(Sender::deliver($x, $p), $x->app.': '.$x->fresh()->last_error);
         }
         $sent = fn ($re, $cb) => Http::assertSent(fn ($r) => str_contains($r->url(), $re) && $cb($r));

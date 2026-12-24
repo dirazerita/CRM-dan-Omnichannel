@@ -15,6 +15,7 @@
                     </div>
                 </div>
                 <button type="button" class="btn btn-icon btn-sm" x-on:click="$dispatch('buka', 'chat-baru')" aria-label="Chat baru" title="Chat baru"><x-i name="square-pen" /></button>
+                @if (\App\Models\AppInstall::where('app', 'blibli_chat')->where('is_active', true)->exists())<a href="{{ route('inbox.blibli') }}" class="btn btn-icon btn-sm" aria-label="Chat Blibli" title="Chat Blibli"><x-i name="store" /></a>@endif
                 <a href="{{ route('inbox.simulator') }}" class="btn btn-icon btn-sm" aria-label="Simulator pelanggan" title="Simulator pelanggan"><x-i name="flask-conical" /></a>
             </div>
             <div class="flex gap-2" x-data="{ open: false }">

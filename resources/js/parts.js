@@ -273,3 +273,12 @@ export const menuSitus = (awal) => ({
     ke(m) { return m.jenis === 'url' ? 'url:' + m.alamat.trim() : m.jenis; },
     geser(l, i, d) { const [x] = l.splice(i, 1); l.splice(i + d, 0, x); },
 });
+
+export const chatBlibli = (alamat) => ({
+    url: '', galat: '', sibuk: false,
+    init() { this.buka(); },
+    async token() { this.sibuk = true; this.galat = ''; try { return (await api(alamat, 'POST', {})).url; } catch (e) { this.galat = e.message; return null; } finally { this.sibuk = false; } },
+    async buka() { this.url = await this.token() || ''; },
+    // Browser yang menolak cookie pihak ketiga tidak bisa memuat layar ini di dalam halaman.
+    async tab() { const w = window.open('', '_blank'); const u = await this.token(); if (u && w) { w.opener = null; w.location = u; } else w?.close(); },
+});

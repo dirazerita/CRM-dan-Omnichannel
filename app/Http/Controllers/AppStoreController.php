@@ -60,7 +60,7 @@ class AppStoreController extends Controller
     {
         $a = $this->app($key);
         $x = AppInstall::where('app', $key)->firstOrFail();
-        switch ($r->validate(['do' => 'required|in:test,products,orders'])['do']) {
+        switch ($r->validate(['do' => 'required|in:test,products,orders,chat'])['do']) {
             case 'test':
                 abort_unless($a['kind'] === 'event', 422);
                 $ok = Sender::deliver($x, ['event' => $x->events[0] ?? 'contact.created', 'at' => now()->toIso8601String(), 'workspace_id' => Tenant::id(), 'test' => true, 'contact' => ['id' => 0, 'name' => 'Percobaan CRM', 'phone' => '628000000000', 'email' => 'percobaan@example.com'], 'data' => ['Keterangan' => 'Ini pesan percobaan dari '.Tenant::get()->name]]);
@@ -76,6 +76,10 @@ class AppStoreController extends Controller
                 }
 
                 return $this->done("{$n['new']} produk baru, {$n['linked']} SKU terpasang".($n['skipped'] ? ", {$n['skipped']} dilewati karena tidak punya SKU" : ''));
+            case 'chat':
+                abort_unless($a['kind'] === 'embed', 422);
+
+                return redirect()->route('inbox.blibli');
             default:
                 abort_unless($a['kind'] === 'shop', 422);
                 try {

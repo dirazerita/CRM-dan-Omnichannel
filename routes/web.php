@@ -103,6 +103,8 @@ Route::prefix('app')->middleware(['auth', 'ws'])->group(function () {
     Route::prefix('inbox')->middleware('izin:inbox.view')->controller(C\InboxController::class)->group(function () {
         Route::get('/', 'index')->name('inbox');
         Route::get('daftar', 'list')->name('inbox.list');
+        Route::get('blibli', [C\BlibliChatController::class, 'show'])->name('inbox.blibli');
+        Route::post('blibli', [C\BlibliChatController::class, 'token']);
         Route::post('massal', 'bulk')->name('inbox.bulk');
         Route::post('baru', 'compose')->name('inbox.compose');
         Route::post('tampilan', 'saveView')->name('inbox.views');
