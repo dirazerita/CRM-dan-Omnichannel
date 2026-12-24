@@ -1,0 +1,61 @@
+<?php
+
+namespace App\Support;
+
+use App\Services\Orders;
+
+/** Isi halaman pengaturan. Kolom: [kunci, label, jenis, aturan, pilihan tambahan]. Kunci berawalan "secret:" disimpan terenkripsi. */
+class SettingSections
+{
+    /** @return array<string,array{title:string,icon:string,sub:string,fields?:array,view?:string}> */
+    public static function all(): array
+    {
+        $area = 'nullable|string|max:5000';
+        $on = 'boolean';
+
+        return [
+            'bisnis' => ['title' => 'Profil bisnis', 'icon' => 'store', 'sub' => 'Nama, logo, warna, dan zona waktu', 'fields' => [
+                ['ws:name', 'Nama bisnis', 'text', 'required|string|max:120'], ['ws:slug', 'Alamat halaman publik', 'text', 'required|alpha_dash:ascii|max:60', ['hint' => 'Dipakai di tautan toko, booking, dan pusat bantuan. Tautan lama berhenti bila diubah.']],
+                ['ws:color', 'Warna utama', 'color', 'required|regex:/^#[0-9a-fA-F]{6}$/'], ['ws:timezone', 'Zona waktu', 'select', 'required|timezone', ['options' => ['Asia/Jakarta' => 'WIB (Jakarta)', 'Asia/Makassar' => 'WITA (Makassar)', 'Asia/Jayapura' => 'WIT (Jayapura)', 'Asia/Singapore' => 'Singapura', 'Asia/Kuala_Lumpur' => 'Kuala Lumpur']]],
+                ['ws:logo', 'Logo', 'file', 'nullable|image|max:2048'],
+            ]],
+            'jam' => ['title' => 'Jam kerja', 'icon' => 'clock', 'sub' => 'Dipakai SLA, booking, dan pesan otomatis', 'view' => 'jam', 'fields' => [['holidays', 'Hari libur', 'textarea', $area, ['hint' => 'Satu tanggal per baris, format 2027-01-01']]]],
+            'inbox' => ['title' => 'Inbox dan pesan otomatis', 'icon' => 'inbox', 'sub' => 'Sambutan, pesan di luar jam, dan penutupan chat', 'fields' => [
+                ['inbox.welcome', 'Sambutan chat baru', 'textarea', $area, ['hint' => 'Dikirim sekali saat pelanggan baru menyapa di jam kerja. Kosongkan bila tidak perlu.']], ['inbox.away', 'Pesan di luar jam kerja', 'textarea', $area],
+                ['inbox.reopen_hours', 'Chat selesai dibuka lagi bila dibalas dalam (jam)', 'number', 'required|integer|between:0,720', ['default' => 48, 'hint' => 'Lewat dari ini, balasan pelanggan menjadi percakapan baru.']],
+                ['inbox.auto_close_hours', 'Tutup otomatis bila pelanggan diam (jam)', 'number', 'required|integer|between:0,720', ['default' => 0, 'hint' => 'Isi 0 untuk tidak menutup otomatis.']],
+                ['inbox.unanswered_minutes', 'Anggap terlalu lama menunggu setelah (menit)', 'number', 'required|integer|between:1,1440', ['default' => 30]],
+                ['inbox.capture_phone', 'Simpan otomatis nomor HP dan email yang ditulis pelanggan', 'check', $on, ['default' => true]], ['inbox.ask_category', 'Wajib pilih kategori saat menutup chat', 'check', $on],
+                ['inbox.close_categories', 'Kategori penutupan', 'textarea', $area, ['default' => "Pertanyaan produk\nPesanan\nKeluhan\nPengembalian\nLainnya", 'hint' => 'Satu per baris']],
+            ]],
+            'routing' => ['title' => 'Pembagian chat', 'icon' => 'shuffle', 'sub' => 'Siapa yang menerima chat baru', 'fields' => [
+                ['routing.strategy', 'Cara membagi', 'select', 'required|in:manual,round_robin,least_busy', ['default' => 'manual', 'options' => ['manual' => 'Diambil sendiri oleh petugas', 'round_robin' => 'Bergiliran', 'least_busy' => 'Ke petugas dengan chat paling sedikit']]],
+                ['routing.sticky', 'Utamakan petugas yang pernah menangani pelanggan itu', 'check', $on, ['default' => true]],
+            ]],
+            'sales' => ['title' => 'Penjualan', 'icon' => 'handshake', 'sub' => 'Alasan kalah, batas diskon, dan syarat penawaran', 'fields' => [
+                ['sales.lost_reasons', 'Alasan deal kalah', 'textarea', $area, ['default' => "Harga terlalu tinggi\nPilih pesaing\nTidak ada kabar\nBelum butuh\nStok kosong", 'hint' => 'Satu per baris']], ['sales.quote_discount_limit', 'Diskon penawaran tanpa persetujuan, paling banyak (persen)', 'number', 'required|numeric|between:0,100', ['default' => 10]], ['sales.quote_terms', 'Syarat bawaan penawaran', 'textarea', $area],
+                ['sales.repeat', 'Buat tugas otomatis saat pelanggan waktunya belanja lagi', 'check', $on],
+            ]],
+            'tickets' => ['title' => 'Tiket', 'icon' => 'ticket', 'sub' => 'Kategori keluhan', 'fields' => [['tickets.categories', 'Kategori tiket', 'textarea', $area, ['default' => "Keluhan\nPertanyaan\nPengembalian\nTeknis\nPembayaran", 'hint' => 'Satu per baris']]]],
+            'store' => ['title' => 'Toko dan pembayaran', 'icon' => 'shopping-bag', 'sub' => 'Rekening, Midtrans, Xendit, ongkir, dan pemberitahuan', 'fields' => [
+                ['store.on', 'Toko online dibuka', 'check', $on, ['default' => true]], ['store.tax_rate', 'Pajak (persen)', 'number', 'required|numeric|between:0,100', ['default' => 0]],
+                ['store.bank_accounts', 'Rekening untuk transfer manual', 'textarea', $area, ['hint' => 'Satu rekening per baris. Pelanggan mengunggah bukti, lalu petugas mencocokkannya.']],
+                ['secret:midtrans.server_key', 'Midtrans server key', 'secret', 'nullable|string|max:300', ['hint' => 'Alamat notifikasi: '.url('/bayar/notifikasi/midtrans')]], ['payment.midtrans_production', 'Midtrans mode produksi', 'check', $on, ['hint' => 'Matikan selama masih memakai kunci sandbox.']],
+                ['secret:xendit.secret_key', 'Xendit secret key', 'secret', 'nullable|string|max:300'], ['secret:xendit.callback_token', 'Xendit webhook verification token', 'secret', 'nullable|string|max:300', ['hint' => 'Alamat webhook: '.url('/bayar/notifikasi/xendit')]],
+                ['secret:rajaongkir.key', 'RajaOngkir (Komerce) API key', 'secret', 'nullable|string|max:300'], ['store.origin_id', 'ID kota asal di RajaOngkir', 'text', 'nullable|string|max:20'], ['store.couriers', 'Kurir', 'text', 'nullable|string|max:200', ['default' => 'jne:jnt:sicepat', 'hint' => 'Pisahkan dengan titik dua']], ['store.flat_shipping', 'Ongkir rata bila RajaOngkir tidak dipakai', 'number', 'required|integer|min:0', ['default' => 0]],
+                ['store.notify', 'Kabari pelanggan saat status pesanan berubah', 'check', $on, ['default' => true]],
+                ...collect(['paid' => 'Lunas', 'shipped' => 'Dikirim', 'completed' => 'Selesai', 'cancelled' => 'Dibatalkan'])->map(fn ($l, $k) => ['store.notice_'.$k, 'Kabar saat '.mb_strtolower($l), 'textarea', $area, ['default' => Orders::NOTICES[$k]]])->values()->all(),
+            ]],
+            'booking' => ['title' => 'Booking', 'icon' => 'calendar-check', 'sub' => 'Pengingat jadwal', 'fields' => [['booking.remind_hours', 'Kirim pengingat sebelum jadwal (jam)', 'number', 'required|integer|between:1,168', ['default' => 24]]]],
+            'campaign' => ['title' => 'Broadcast', 'icon' => 'megaphone', 'sub' => 'Jam tenang, kata berhenti, dan tarif', 'fields' => [
+                ['campaign.respect_quiet', 'Tahan broadcast di jam tenang', 'check', $on, ['default' => true]], ['campaign.quiet_from', 'Jam tenang mulai', 'time', 'required|date_format:H:i', ['default' => '21:00']], ['campaign.quiet_to', 'Jam tenang selesai', 'time', 'required|date_format:H:i', ['default' => '08:00']],
+                ['campaign.stop_words', 'Kata untuk berhenti berlangganan', 'text', 'required|string|max:200', ['default' => 'STOP,BERHENTI,UNSUBSCRIBE']], ['campaign.stop_reply', 'Balasan setelah berhenti', 'textarea', $area, ['default' => 'Baik, Anda tidak akan menerima pesan promosi lagi. Ketik MULAI bila ingin berlangganan kembali.']],
+                ['cost.wa_marketing', 'Tarif WhatsApp promosi per pesan (rupiah)', 'number', 'nullable|numeric|min:0', ['hint' => 'Salin dari daftar tarif Meta terbaru. Hanya untuk perkiraan.']], ['cost.wa_utility', 'Tarif WhatsApp pemberitahuan per pesan', 'number', 'nullable|numeric|min:0'], ['cost.wa_authentication', 'Tarif WhatsApp kode masuk per pesan', 'number', 'nullable|numeric|min:0'], ['cost.sms', 'Tarif SMS per pesan', 'number', 'nullable|numeric|min:0'],
+            ]],
+            'ai' => ['title' => 'Serah terima AI', 'icon' => 'bot', 'sub' => 'Kalimat saat AI menyerahkan ke manusia', 'fields' => [['ai.handoff_text', 'Kalimat serah terima', 'textarea', $area, ['default' => 'Baik, saya sambungkan ke tim kami ya. Mohon tunggu sebentar.', 'hint' => 'Kunci dan model AI diatur di menu Agen AI.']]]],
+            'ads' => ['title' => 'Iklan Meta', 'icon' => 'target', 'sub' => 'Kirim hasil penjualan ke Conversions API', 'fields' => [['ads.dataset_id', 'Dataset ID', 'text', 'nullable|string|max:60', ['hint' => 'Meta Events Manager. Pembelian dari iklan klik ke WhatsApp dikirim balik supaya iklannya belajar.']], ['secret:ads.token', 'Access token Conversions API', 'secret', 'nullable|string|max:500']]],
+            'voice' => ['title' => 'Telepon', 'icon' => 'phone', 'sub' => 'Klik untuk menelepon lewat Twilio Voice', 'fields' => [['secret:voice.sid', 'Account SID', 'secret', 'nullable|string|max:100'], ['secret:voice.token', 'Auth token', 'secret', 'nullable|string|max:200'], ['voice.from', 'Nomor Twilio', 'text', 'nullable|string|max:30', ['hint' => 'Format +62 atau nomor negara lain yang Anda beli di Twilio']], ['voice.record', 'Rekam panggilan', 'check', $on, ['hint' => 'Beri tahu lawan bicara bahwa panggilan direkam.']]]],
+            'keamanan' => ['title' => 'Keamanan', 'icon' => 'shield-check', 'sub' => 'Kode dua langkah dan batas alamat IP', 'fields' => [['security.require_2fa', 'Wajibkan kode dua langkah untuk semua anggota', 'check', $on], ['security.ip_allow', 'Hanya boleh dibuka dari alamat IP ini', 'textarea', $area, ['hint' => 'Satu alamat per baris. Kosongkan untuk mengizinkan semua. Alamat Anda sekarang: '.(app()->runningInConsole() ? '-' : request()->ip())]]]],
+        ];
+    }
+}

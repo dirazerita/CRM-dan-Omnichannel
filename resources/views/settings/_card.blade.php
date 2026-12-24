@@ -1,0 +1,1 @@
+<a href="{{ $href }}" class="card flex items-start gap-3 p-4 hover:border-brand"><span class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand-text"><x-i :name="$icon" /></span><span class="min-w-0"><b class="block">{{ $title }}</b><span class="block text-[13px] text-muted">{{ $sub }}</span></span></a>
