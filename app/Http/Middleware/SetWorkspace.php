@@ -25,10 +25,7 @@ class SetWorkspace
             $user->update(['current_workspace_id' => $ws->id]);
         }
         $ws = Workspace::findOrFail($user->current_workspace_id);
-        $allow = array_filter(preg_split('/[\s,]+/', (string) $ws->setting('security.ip_allow', '')));
-        if ($allow && $user->membership($ws->id)?->role_key !== 'owner' && ! IpUtils::checkIp((string) $request->ip(), $allow)) {
-            abort(403, 'Akses dari alamat IP ini tidak diizinkan.');
-        }
+        abort_unless(self::ipAllowed($ws, $user, $request->ip()), 403, 'Akses dari alamat IP ini tidak diizinkan.');
         Tenant::set($ws);
         if (! $user->last_seen_at || $user->last_seen_at->lt(now()->subMinute())) {
             $user->forceFill(['last_seen_at' => now()])->saveQuietly();
@@ -38,6 +35,13 @@ class SetWorkspace
         }
 
         return $next($request);
+    }
+
+    public static function ipAllowed(Workspace $ws, $user, ?string $ip): bool
+    {
+        $allow = array_filter(preg_split('/[\s,]+/', (string) $ws->setting('security.ip_allow', '')));
+
+        return ! $allow || $user->membership($ws->id)?->role_key === 'owner' || IpUtils::checkIp((string) $ip, $allow);
     }
 
     public function terminate(): void

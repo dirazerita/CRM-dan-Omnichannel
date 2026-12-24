@@ -1,0 +1,66 @@
+name: Aplikasi HP
+
+on:
+  push:
+    paths: ['android/**', 'ios/**', '.github/workflows/hp.yml', 'app/Http/Controllers/Api/MobileController.php']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: android } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+      - run: ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: crm-android
+          path: |
+            android/app/build/outputs/apk/**/*.apk
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with: { name: laporan-android, path: android/app/build/reports }
+
+  android-emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: '8.3', extensions: 'pdo_sqlite, gd, intl, zip, bcmath', coverage: none }
+      - run: |
+          composer install --no-interaction --prefer-dist --no-progress
+          cp .env.example .env && php artisan key:generate
+          touch database/database.sqlite && php artisan migrate --seed --force
+          nohup php artisan serve --host=0.0.0.0 --port=8000 > /tmp/server.log 2>&1 &
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Nyalakan percepatan emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          working-directory: android
+          script: ./gradlew :app:connectedDebugAndroidTest --stacktrace || touch /tmp/gagal ; adb pull /sdcard/Android/data/id.vibetool.crm.debug/files/gambar /tmp/gambar || true ; adb logcat -d -t 400 '*:E' > /tmp/logcat.txt || true ; test ! -f /tmp/gagal
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gambar-android
+          path: |
+            /tmp/gambar
+            /tmp/logcat.txt
+            /tmp/server.log
+            android/app/build/reports/androidTests

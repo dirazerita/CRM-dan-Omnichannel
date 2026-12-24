@@ -24,6 +24,10 @@ class ApiToken
             return response()->json(['message' => 'Pemilik token sudah tidak aktif.'], 401);
         }
         auth()->setUser($user);
+        // Aplikasi HP dipakai orang, jadi ikut batas alamat IP yang sama dengan web.
+        if (str_starts_with($t->name, 'Aplikasi: ') && ! SetWorkspace::ipAllowed(Tenant::get(), $user, $request->ip())) {
+            return response()->json(['message' => 'Akses dari alamat IP ini tidak diizinkan.'], 403);
+        }
         if (! $t->last_used_at || $t->last_used_at->lt(now()->subMinute())) {
             $t->update(['last_used_at' => now()]);
         }

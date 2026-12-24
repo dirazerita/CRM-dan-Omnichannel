@@ -1,0 +1,95 @@
+package id.vibetool.crm
+
+import android.Manifest
+import android.graphics.Bitmap
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextClearance
+import androidx.compose.ui.test.performTextInput
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.rule.GrantPermissionRule
+import org.junit.Rule
+import org.junit.Test
+import java.io.File
+import java.io.FileOutputStream
+
+/** Alur nyata di emulator terhadap server Laravel yang berjalan di mesin yang sama. */
+@OptIn(ExperimentalTestApi::class)
+class AlurTest {
+    @get:Rule(order = 0) val izin: GrantPermissionRule = GrantPermissionRule.grant(Manifest.permission.POST_NOTIFICATIONS, Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+    @get:Rule(order = 1) val r = createAndroidComposeRule<MainActivity>()
+
+    private fun tunggu(teks: String) = r.waitUntilAtLeastOneExists(hasText(teks, substring = true), 20_000)
+
+    private fun foto(nama: String) {
+        r.waitForIdle()
+        Thread.sleep(700)
+        val i = InstrumentationRegistry.getInstrumentation()
+        val dir = File(i.targetContext.getExternalFilesDir(null), "gambar").apply { mkdirs() }
+        FileOutputStream(File(dir, "$nama.png")).use { i.uiAutomation.takeScreenshot().compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    @Test fun masuk_balas_chat_dan_buka_semua_layar() {
+        r.onNodeWithTag("server").performTextClearance()
+        r.onNodeWithTag("server").performTextInput("http://10.0.2.2:8000")
+        r.onNodeWithTag("email").performTextInput("owner@demo.test")
+        r.onNodeWithTag("sandi").performTextInput("salah-sandi")
+        r.onNodeWithText("Dibuat Oleh : Harindra Darmawan. Powered By Vibetool.Id").assertExists()
+        r.onNodeWithText("Masuk").performScrollTo().performClick()
+        tunggu("Email atau kata sandi salah.")
+        foto("1-masuk")
+        r.onNodeWithTag("sandi").performTextClearance()
+        r.onNodeWithTag("sandi").performTextInput("demo12345")
+        r.onNodeWithText("Masuk").performScrollTo().performClick()
+        tunggu("Chat menunggu balasan")
+        foto("2-beranda")
+
+        r.onNodeWithText("Inbox").performClick()
+        r.waitUntilAtLeastOneExists(hasTestTag("chat"), 20_000)
+        foto("3-inbox")
+        r.onAllNodesWithTag("chat").onFirst().performClick()
+        r.waitUntilAtLeastOneExists(hasTestTag("balasan"), 20_000)
+        r.onNodeWithTag("balasan").performTextInput("Halo, kami bantu ya. Dibalas dari HP.")
+        r.onNodeWithTag("kirim").performClick()
+        tunggu("Dibalas dari HP.")
+        foto("4-chat")
+        r.onNodeWithContentDescription("Kembali").performClick()
+
+        r.onNodeWithText("Kontak").performClick()
+        r.waitUntilAtLeastOneExists(hasTestTag("cari-kontak"), 20_000)
+        r.onNodeWithTag("cari-kontak").performTextInput("Sari")
+        tunggu("Sari Wulandari")
+        r.onNodeWithText("Sari Wulandari").performClick()
+        tunggu("Riwayat")
+        foto("5-kontak")
+        r.onNodeWithContentDescription("Kembali").performClick()
+
+        r.onNodeWithText("Tugas").performClick()
+        tunggu("Belum selesai")
+        foto("6-tugas")
+        r.onNodeWithText("Lainnya").performClick()
+        r.onNodeWithText("Pipeline").performClick()
+        r.waitUntilAtLeastOneExists(hasText("Rp", substring = true), 20_000)
+        foto("7-pipeline")
+        r.onNodeWithContentDescription("Kembali").performClick()
+        r.onNodeWithText("Telepon").performClick()
+        tunggu("Terima telepon kantor")
+        foto("8-telepon")
+        r.onNodeWithContentDescription("Kembali").performClick()
+        r.onNodeWithText("Kunjungan").performClick()
+        tunggu("Rencana")
+        foto("9-kunjungan")
+        r.onNodeWithContentDescription("Kembali").performClick()
+        r.onNodeWithText("Keluar").performClick()
+        r.waitUntilAtLeastOneExists(hasTestTag("server"), 20_000)
+    }
+}

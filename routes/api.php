@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\ApiController;
 use App\Http\Controllers\Api\McpController;
+use App\Http\Controllers\Api\MobileController;
 use App\Http\Controllers\PublicSite\PaymentNoticeController;
 use App\Http\Controllers\PublicSite\WebhookController;
 use App\Http\Controllers\PublicSite\WidgetController;
@@ -44,5 +45,44 @@ Route::prefix('api/v1')->middleware(['token', 'throttle:300,1', \Illuminate\Rout
     Route::post('products', [ApiController::class, 'storeProduct']);
     Route::get('orders', [ApiController::class, 'orders']);
     Route::post('orders', [ApiController::class, 'storeOrder']);
+});
+
+// Aplikasi Android dan iOS.
+Route::post('api/v1/app/masuk', [MobileController::class, 'login'])->middleware('throttle:10,1');
+Route::prefix('api/v1/app')->middleware(['token', 'throttle:600,1', \Illuminate\Routing\Middleware\SubstituteBindings::class])->group(function () {
+    Route::controller(MobileController::class)->group(function () {
+        Route::post('keluar', 'logout');
+        Route::post('ruang/{workspace}', 'switch')->whereNumber('workspace');
+        Route::get('beranda', 'home');
+        Route::get('kabar', 'news');
+        Route::get('tugas', 'tasks');
+        Route::post('tugas', 'storeTask');
+        Route::get('kontak', 'contacts')->middleware('izin:contacts.view');
+        Route::get('kontak/{id}', 'contact')->whereNumber('id')->middleware('izin:contacts.view');
+        Route::post('kontak', 'storeContact')->middleware('izin:contacts.edit');
+        Route::get('deal', 'deals')->middleware('izin:deals.view');
+        Route::post('deal/{id}', 'moveDeal')->whereNumber('id')->middleware('izin:deals.edit');
+        Route::get('telepon', 'calls')->middleware('izin:calls.use');
+        Route::get('kunjungan', 'visits')->middleware('izin:deals.view');
+    });
+    Route::post('kabar/baca', [\App\Http\Controllers\AppController::class, 'readAll']);
+    Route::post('status', [\App\Http\Controllers\AppController::class, 'status']);
+    Route::post('tugas/{task}/selesai', [\App\Http\Controllers\TaskController::class, 'finish'])->whereNumber('task');
+    Route::middleware('izin:inbox.view')->controller(\App\Http\Controllers\InboxController::class)->group(function () {
+        Route::get('inbox', 'list');
+        Route::get('inbox/{conversation}', 'show')->whereNumber('conversation');
+        Route::post('inbox/{conversation}/pesan', 'send')->whereNumber('conversation');
+        Route::post('inbox/{conversation}/aksi', 'act')->whereNumber('conversation');
+        Route::post('inbox/{conversation}/bantu', 'assist')->whereNumber('conversation');
+        Route::post('unggah', 'upload');
+    });
+    Route::middleware('izin:calls.use')->controller(\App\Http\Controllers\PhoneController::class)->group(function () {
+        Route::post('telepon/mode', 'mode');
+        Route::post('telepon/panggil', 'dial');
+    });
+    Route::middleware('izin:deals.view')->controller(\App\Http\Controllers\VisitController::class)->group(function () {
+        Route::post('kunjungan/masuk', 'checkIn');
+        Route::post('kunjungan/{visit}/keluar', 'checkOut')->whereNumber('visit');
+    });
 });
 Route::post('mcp', McpController::class)->middleware(['token', 'throttle:120,1'])->name('mcp');
