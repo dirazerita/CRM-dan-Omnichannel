@@ -1,5 +1,6 @@
 <x-layout title="Langganan">
     <x-page title="Langganan" sub="Tagihan berkala dibuat dan dikirim sendiri lewat chat. Pelanggan membayar dari tautannya, kartunya tidak didebit otomatis.">@if (izin('commerce.edit'))<button type="button" class="btn btn-primary" x-data x-on:click="$dispatch('buka', 'langganan')"><x-i name="plus" /> Langganan baru</button>@endif</x-page>
+    {{-- @icons(receipt, pause, play) --}}
     <x-tabs :items="[['Pesanan', route('orders.index'), false], ['Langganan', route('subscriptions.index'), true]]" />
     <x-stats class="mb-5" cols="grid-cols-2 lg:grid-cols-4"><x-stat label="Pendapatan berulang per bulan" :value="ringkas($s['mrr'])" /><x-stat label="Langganan aktif" :value="angka($s['active'])" /><x-stat label="Tagihan belum dibayar" :value="ringkas($s['due'])" /><x-stat label="Terlambat lebih dari 7 hari" :value="ringkas($s['late'])" :tone="$s['late'] > 0 ? 'bad' : null" /></x-stats>
     <div class="mb-4 flex gap-2">@foreach (\App\Models\Subscription::STATUSES as $k => $l)<a href="{{ route('subscriptions.index', ['view' => $k]) }}" class="btn btn-sm {{ $view === $k ? '!border-brand !text-brand-text' : '' }}">{{ $l }} <span class="text-muted">{{ $counts[$k] ?? 0 }}</span></a>@endforeach</div>

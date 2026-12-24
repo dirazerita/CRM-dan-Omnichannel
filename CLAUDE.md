@@ -22,7 +22,13 @@ Aplikasi CRM dan omnichannel. Laravel 13, Blade, Alpine, Tailwind 4, MySQL di se
 | Bot, otomasi, aksi | `app/Services/{BotDispatcher,FlowEngine,Automation,Actions}.php` |
 | AI | `app/Ai` (`Llm` pintu ke model, `Toolbox` alat, `Knowledge` pencarian) |
 | Kejadian dan webhook keluar | `app/Services/EventBus.php` |
-| Toko, pembayaran, booking, broadcast, SLA | `app/Services` |
+| Call center dan panggilan WhatsApp | `app/Voice` (`CallFlow` alur, `Switchboard` antrean, `*Gateway` penyedia) |
+| Toko aplikasi | `app/Integrations` (`Catalog` daftar, `Sender` kirim, `Shops` WooCommerce dan Shopify) |
+| Toko, stok, marketplace, pembayaran, langganan, booking, broadcast, SLA, kelas | `app/Services` |
+| Tanya data | `app/Services/DataQuery.php` |
+| Blok halaman dan email | `app/Support/PageBlocks.php`, tampilan di `resources/views/site` |
+| SSO, batas paket penyewa | `app/Support/{Oidc,Quota}.php` |
+| Aplikasi HP | `android` (Kotlin, Compose), `ios` (SwiftUI, XcodeGen), jalur data `Api/MobileController` |
 | Halaman publik dan webhook masuk | `app/Http/Controllers/PublicSite` |
 | Isi halaman Pengaturan | `app/Support/SettingSections.php` |
 | JavaScript | `resources/js` (`inbox`, `flow`, `widget`, `parts`, `core`) dan `public/widget.js` |
@@ -33,7 +39,7 @@ Menambah kanal: buat kelas driver, daftarkan di `ChannelTypes`, lalu tambah uji 
 
 - Direktif yang menempel pada huruf tidak dikompilasi. Beri spasi sebelum `@`.
 - Variabel template seperti `{{nama}}` ditulis `@{{nama}}` di isi halaman, dan `tv('nama')` di atribut komponen.
-- Ikon: `<x-i name="...">`. Setelah memakai ikon atau kelas baru, jalankan `npm run build`.
+- Ikon: `<x-i name="...">`. Setelah memakai ikon atau kelas baru, jalankan `npm run build`. Ikon yang namanya hanya ada di larik PHP didaftarkan dengan komentar `@icons(nama, nama)`.
 
 ## Uji
 

@@ -9,7 +9,7 @@ Selama kunci belum ada, setiap kanal bisa ditambahkan dalam **mode demo**. Mode 
 | Kanal | Sumber bentuk pesannya | Uji dengan server tiruan | Uji dengan akun sungguhan |
 |---|---|---|---|
 | Live chat website | Buatan sendiri | Ya, juga dicoba di peramban | Ya, kanal ini memang berjalan sendiri |
-| WhatsApp Cloud API | Dokumentasi resmi Meta | Ya: terima, kirim, tombol, template, status baca | Belum |
+| WhatsApp Cloud API | Dokumentasi resmi Meta | Ya: terima, kirim, tombol, template, status baca, carousel, formulir, grup, satu nomor di HP dan API, panggilan suara | Belum |
 | Instagram, Messenger | Dokumentasi resmi Meta | Ya: terima, kirim, komentar | Belum |
 | Telegram, LINE | Dokumentasi resmi | Ya: terima, kirim | Belum |
 | SMS Twilio | Dokumentasi resmi | Ya: terima, kirim | Belum |
@@ -19,6 +19,8 @@ Selama kunci belum ada, setiap kanal bisa ditambahkan dalam **mode demo**. Mode 
 | Viber | Dokumentasi resmi | Ya: terima, kirim | Belum |
 | TikTok, TikTok Shop dan Tokopedia, Shopee, Lazada | Pustaka sumber terbuka, karena dokumentasi resminya tidak bisa dibaca | Ya: terima, kirim, memakai bentuk pesan dari pustaka itu | Belum, dan paling mungkin perlu disesuaikan |
 | Email (IMAP dan SMTP) | Standar umum | Ya: baca isi email dan kirim lewat SMTP. Masuk ke kotak IMAP belum | Belum |
+| X, WeChat, Ulasan Google | Dokumentasi resmi | Ya: terima, kirim | Belum |
+| Email Microsoft 365 | Dokumentasi resmi Microsoft Graph | Ya: sambung akun, terima, kirim | Belum |
 | Zenziva | Sumber lama, belum pasti | Ya: kirim | Belum |
 
 Yang disarankan untuk mulai: **Live chat**, lalu **Telegram** (paling cepat, sekitar lima menit), lalu **WhatsApp Cloud API**.
@@ -123,6 +125,37 @@ Yang diisi di aplikasi: Business ID (open_id), Access token, Refresh token (opsi
 2. Daftar di TikTok API for Business dan ajukan akses Business Messaging API.
 3. Isi kunci di sini lalu tekan Uji koneksi.
 
+### DM X (Twitter)
+
+DM akun X. X menagih setiap DM yang masuk dan keluar.
+
+Yang diisi di aplikasi: OAuth 2.0 Client ID, OAuth 2.0 Client Secret, Bearer token aplikasi.
+
+1. Buat aplikasi di console.x.com dan isi saldo pemakaian API.
+2. Nyalakan OAuth 2.0 jenis Web App, izin Read, write, and Direct Messages, lalu tempel alamat balik yang tampil di halaman kanal ini.
+3. Simpan kanal, tekan Hubungkan akun, lalu tekan Uji sambungan supaya webhook terdaftar.
+
+### WeChat Official Account
+
+Pesan akun resmi WeChat. Paling banyak lima balasan dalam 48 jam setelah pelanggan menulis.
+
+Yang diisi di aplikasi: AppID, AppSecret, Token.
+
+1. Siapkan Service Account WeChat yang sudah terverifikasi.
+2. Masukkan alamat IP server ini ke daftar putih WeChat.
+3. Di Basic Configuration, tempel URL webhook dan token yang sama, lalu pilih mode Plaintext.
+
+### Ulasan Google
+
+Ulasan Google Maps masuk ke inbox dan dibalas dari sini. Balasannya tampil publik.
+
+Yang diisi di aplikasi: OAuth Client ID, OAuth Client secret, ID lokasi (opsional).
+
+1. Verifikasi Profil Bisnis di Google.
+2. Ajukan akses Business Profile API untuk proyek Google Cloud Anda, lalu aktifkan API ulasan, account management, dan business information.
+3. Buat OAuth client jenis Web dan tempel alamat balik yang tampil di halaman kanal ini.
+4. Simpan kanal lalu tekan Hubungkan akun. Ulasan baru dicek tiap 15 menit.
+
 ### TikTok Shop & Tokopedia
 
 Chat pembeli TikTok Shop dan Tokopedia lewat satu API layanan pelanggan.
@@ -161,8 +194,20 @@ Yang diisi di aplikasi: Alamat email, Nama pengirim (opsional), Username (opsion
 
 1. Isi alamat, kata sandi, dan server email Anda.
 2. Gmail: nyalakan verifikasi dua langkah lalu buat App Password.
-3. Microsoft 365 butuh OAuth dan belum didukung.
+3. Microsoft 365 dan Outlook punya kanal sendiri: Email Microsoft 365.
 4. Email baru diambil tiap menit lewat cron.
+
+### Email Microsoft 365
+
+Email Microsoft 365, Outlook.com, dan Hotmail lewat Microsoft Graph, tanpa kata sandi aplikasi.
+
+Yang diisi di aplikasi: Application (client) ID, Client secret, Tenant ID (opsional).
+
+1. Buka Microsoft Entra admin center, buat App registration jenis Web.
+2. Tempel alamat balik (redirect URI) yang tampil di halaman kanal ini.
+3. Tambahkan izin Microsoft Graph delegated: Mail.ReadWrite, Mail.Send, User.Read, dan offline_access.
+4. Simpan kanal, lalu tekan Hubungkan akun dan masuk dengan kotak surat tim.
+5. Email baru diambil tiap menit lewat cron.
 
 ### SMS via Twilio
 
@@ -208,7 +253,12 @@ Yang diisi di aplikasi: URL penerima pesan keluar, Kunci tanda tangan.
 | Xendit | Pembayaran online | Secret key dan webhook verification token | Pengaturan > Toko dan pembayaran |
 | RajaOngkir (Komerce) | Ongkir JNE, J&T, SiCepat, dan lainnya | API key Shipping Cost dan ID kota asal | Pengaturan > Toko dan pembayaran |
 | Meta Conversions API | Mengirim hasil penjualan ke iklan Meta | Dataset ID dan access token | Pengaturan > Iklan Meta |
-| Twilio Voice | Klik untuk menelepon | Account SID, auth token, dan nomor | Pengaturan > Telepon |
+| Twilio | Call center, telepon di peramban, menu suara, dan agen suara AI | Account SID, auth token, nomor, dan API key. Bisa memakai trunk SIP sendiri untuk telepon keluar | Pengaturan > Telepon |
+| Layanan pesan suara menjadi teks | Voice note yang bisa dibaca dan dijawab AI | Kunci API layanan transkripsi | Menu Agen AI |
+| Shopee, TikTok Shop, Lazada | Sinkron stok dan pesanan | Izin produk dan pesanan di aplikasi developer yang sama dengan kanal chatnya | Menu Produk, bagian Marketplace |
+| Google Workspace, Microsoft Entra, Okta, dan sejenisnya | Masuk lewat SSO | Client ID dan client secret OpenID Connect | Pengaturan > Masuk dengan SSO |
+| 20 aplikasi lain, seperti Google Sheets, Slack, WooCommerce | Kirim dan terima data otomatis | Tiap aplikasi menampilkan langkahnya sendiri | Pengaturan > Toko aplikasi |
+| Google Play Console, Apple Developer | Menerbitkan aplikasi HP | Akun developer atas nama Anda, berbayar | Di luar aplikasi, lihat README |
 | Email sistem | Lupa kata sandi dan laporan berkala | Akun SMTP, misalnya dari hosting | Berkas `.env` |
 
-Tidak satu pun layanan di tabel ini diuji dengan akun sungguhan. Midtrans, Xendit, dan layanan AI diuji dengan server tiruan.
+Tidak satu pun layanan di tabel ini diuji dengan akun sungguhan. Midtrans, Xendit, Twilio, marketplace, SSO, aplikasi lain, dan layanan AI diuji dengan server tiruan. Nama paket, harga, dan syarat pendaftaran bisa berubah, jadi ikuti yang tertulis di situs penyedianya.

@@ -6,7 +6,8 @@ Tanggal cek: 24 Desember 2026. Riset lengkap per produk, dengan alamat halaman y
 
 - 44 produk dibaca: 18 dari Indonesia dan Asia Tenggara, 14 produk chat dan helpdesk global, 12 produk CRM global.
 - Dari halaman yang dibaca, tidak ada satu produk pun yang menyebut semua kelompok fitur ini sekaligus: marketplace lokal, checkout dengan pembayaran lokal, tiket dan SLA, loyalti, booking, kunjungan sales, agen AI, dan atribusi iklan. Mekari Qontak paling dekat.
-- Aplikasi ini menyatukan kelompok itu dalam satu produk. **Tetapi belum semua fitur pesaing ada di sini.** Yang belum ada ditulis di bagian [Yang masih kalah](#yang-masih-kalah). Perhatikan bagian itu sebelum menulis "terlengkap" di materi promosi.
+- Aplikasi ini menyatukan kelompok itu dalam satu produk. Semua baris fitur di tabel di bawah sekarang terisi, kecuali tiga: aplikasi HP belum ada di toko aplikasi, integrasi siap pakainya baru 20, dan sertifikat keamanan belum ada.
+- **Ada fiturnya tidak sama dengan sudah terbukti.** Hampir semua yang memakai layanan luar baru diuji dengan server tiruan. Baca bagian [Yang masih kalah](#yang-masih-kalah) sebelum menulis "terlengkap" di materi promosi.
 - Keunggulan pesaing yang tidak bisa disamai dengan kode saja: sertifikat keamanan (ISO 27001, SOC 2), status mitra resmi Meta, tim dukungan, dan bukti dipakai ribuan bisnis.
 
 ## Cara membaca tabel
@@ -39,11 +40,11 @@ Isi halaman pesaing dibaca lewat alat yang meringkas teks, dan sebagian memakai 
 | SMS | ✓ | – | – | – | ✓ | ◐ | – | ✓ | ✓ | ✓ | ◐ | ✓ |
 | Live chat website | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Kanal sendiri lewat API | ✓ | – | ◐ | – | – | – | ✓ | ✓ | ✓ | ✓ | – | ◐ |
-| X (Twitter) | ✗ | ✓ | – | – | – | – | – | ◐ | ✓ | – | – | – |
-| WeChat | ✗ | – | – | – | ✓ | – | – | ✓ | ✓ | – | – | – |
-| Ulasan Google | ✗ | ◐ | – | ✓ | – | – | – | – | – | – | – | ✓ |
+| X (Twitter) | ✓ | ✓ | – | – | – | – | – | ◐ | ✓ | – | – | – |
+| WeChat | ✓ | – | – | – | ✓ | – | – | ✓ | ✓ | – | – | – |
+| Ulasan Google | ✓ | ◐ | – | ✓ | – | – | – | – | – | – | – | ✓ |
 
-Semua kanal di kolom aplikasi ini ditulis mengikuti dokumentasi penyedianya dan diuji dengan server tiruan. **Belum ada satu pun yang diuji dengan akun sungguhan**, kecuali live chat website yang memang berjalan sendiri. Rinciannya ada di [pendaftaran kanal](pendaftaran-kanal.md).
+Semua kanal di kolom aplikasi ini ditulis mengikuti dokumentasi penyedianya dan diuji dengan server tiruan. **Belum ada satu pun yang diuji dengan akun sungguhan**, kecuali live chat website yang memang berjalan sendiri. X menagih setiap DM, WeChat butuh akun resmi yang terverifikasi, dan ulasan Google butuh izin akses dari Google. Rinciannya ada di [pendaftaran kanal](pendaftaran-kanal.md).
 
 ## Inbox dan kerja tim
 
@@ -78,11 +79,11 @@ Hitung mundur jendela 24 jam juga ada di Pipedrive, dan tiket induk (di bagian l
 | Saran balasan, ringkasan, terjemahan | ✓ | ✓ | ✓ | – | ✓ | ✓ | ◐ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Server MCP untuk asisten AI lain | ✓ | – | – | – | – | – | ✓ | ✓ | – | ✓ | ✓ | ✓ |
 | Kunci AI milik sendiri, tanpa kuota kredit | ✓ | – | – | – | – | – | – | – | – | ◐ | – | – |
-| Paham pesan suara | ✗ | – | – | – | – | ✓ | ✓ | ✓ | – | – | – | – |
-| Agen suara AI di telepon | ✗ | – | ✓ | – | – | – | – | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Tanya data dengan bahasa biasa di aplikasi | ◐ | – | – | – | ✓ | ✓ | ◐ | – | – | ✓ | – | ✓ |
+| Paham pesan suara | ✓ | – | – | – | – | ✓ | ✓ | ✓ | – | – | – | – |
+| Agen suara AI di telepon | ✓ | – | ✓ | – | – | – | – | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Tanya data dengan bahasa biasa di aplikasi | ✓ | – | – | – | ✓ | ✓ | ◐ | – | – | ✓ | – | ✓ |
 
-Tanpa kunci AI, aplikasi memakai mode demo yang mencari jawaban di pengetahuan dengan kata kunci, bukan model bahasa. "Tanya data" di aplikasi ini hanya lewat asisten lain yang tersambung ke server MCP.
+Tanpa kunci AI, aplikasi memakai mode demo yang mencari jawaban di pengetahuan dengan kata kunci, bukan model bahasa. "Tanya data" ada di menu Laporan: tanpa kunci AI ia mengenali pola pertanyaan yang umum saja, dan dengan kunci AI pertanyaannya lebih bebas. Pesan suara menjadi teks lewat layanan transkripsi yang kuncinya diisi sendiri. Agen suara AI memakai suara dan pengenal ucapan Twilio.
 
 ## Penjualan dan CRM
 
@@ -98,8 +99,10 @@ Tanpa kunci AI, aplikasi memakai mode demo yang mencari jawaban di pengetahuan d
 | Kirim hasil jualan ke Meta Conversions API | ✓ | ✓ | – | – | ✓ | ✓ | ✓ | ✓ | – | ✓ | – | – |
 | Tugas otomatis saat pelanggan waktunya beli lagi | ✓ | – | – | – | – | – | ✓ | – | – | – | ✓ | – |
 | Gabung kontak ganda | ✓ | – | – | – | – | – | – | ✓ | ◐ | ✓ | ✓ | ✓ |
-| Rute kunjungan, geofence, tanda tangan di lokasi | ✗ | ✓ | – | ◐ | – | – | – | – | – | – | – | – |
-| Bagi kredit deal, komisi, prediksi menang | ✗ | – | – | – | – | – | – | – | – | ✓ | ◐ | – |
+| Rute kunjungan, geofence, tanda tangan di lokasi | ✓ | ✓ | – | ◐ | – | – | – | – | – | – | – | – |
+| Bagi kredit deal, komisi, prediksi menang | ✓ | – | – | – | – | – | – | – | – | ✓ | ◐ | – |
+
+Prediksi menang belajar dari deal yang sudah ditutup di bisnis Anda, jadi baru muncul setelah ada 20 deal selesai. Tanda tangan di lokasi ada di versi web, belum di aplikasi Android dan iOS.
 
 ## Layanan pelanggan
 
@@ -111,7 +114,7 @@ Tanpa kunci AI, aplikasi memakai mode demo yang mencari jawaban di pengetahuan d
 | Survei CSAT, NPS, CES | ✓ | ✓ | ◐ | ◐ | ◐ | ◐ | ◐ | ◐ | ◐ | ✓ | ◐ | – |
 | Penilaian mutu chat, manual dan AI | ✓ | ✓ | – | ◐ | ✓ | – | – | – | ✓ | ✓ | ✓ | – |
 | Skor kesehatan pelanggan | ✓ | – | – | ◐ | ◐ | – | – | – | – | ✓ | – | – |
-| Forum komunitas | ✗ | – | – | – | – | – | – | – | ✓ | – | – | ✓ |
+| Forum komunitas | ✓ | – | – | – | – | – | – | – | ✓ | – | – | ✓ |
 
 ## Toko, pembayaran, dan pemasaran
 
@@ -125,48 +128,50 @@ Tanpa kunci AI, aplikasi memakai mode demo yang mencari jawaban di pengetahuan d
 | Broadcast dengan uji A/B dan perkiraan biaya | ✓ | ◐ | ◐ | ◐ | ◐ | ◐ | ◐ | ◐ | – | ◐ | ◐ | ◐ |
 | Pindah kanal otomatis bila broadcast gagal | ✓ | – | – | – | – | – | – | – | – | – | – | – |
 | Rangkaian pesan yang berhenti saat dibalas | ✓ | ◐ | ◐ | ◐ | ✓ | ✓ | ✓ | ◐ | – | ✓ | – | ✓ |
-| WhatsApp Flows dan carousel | ✗ | ✓ | ✓ | ✓ | – | ✓ | – | – | ◐ | – | – | – |
-| Variasi produk (ukuran, warna), cetak label kirim | ✗ | ◐ | – | – | – | – | – | – | – | – | ◐ | ◐ |
-| Tagihan langganan otomatis | ✗ | – | – | – | – | – | – | – | – | ✓ | ✓ | ✓ |
-| Pembuat situs, landing page, email visual | ✗ | – | – | – | – | – | – | – | – | ✓ | ✓ | ✓ |
+| WhatsApp Flows dan carousel | ✓ | ✓ | ✓ | ✓ | – | ✓ | – | – | ◐ | – | – | – |
+| Variasi produk (ukuran, warna), cetak label kirim | ✓ | ◐ | – | – | – | – | – | – | – | – | ◐ | ◐ |
+| Tagihan langganan otomatis | ✓ | – | – | – | – | – | – | – | – | ✓ | ✓ | ✓ |
+| Pembuat situs, landing page, email visual | ✓ | – | – | – | – | – | – | – | – | ✓ | ✓ | ✓ |
+
+Tagihan langganan dibuat dan dikirim otomatis, tetapi pelanggan membayar sendiri lewat tautan. Kartu tidak didebit otomatis. Situs lengkap dengan banyak halaman dan blog belum ada; yang ada halaman tunggal, email, kelas online, dan forum.
 
 ## Telepon, admin, dan integrasi
 
 | Fitur | Aplikasi ini | Qontak | Qiscus | Barantum | SleekFlow | Kommo | Cekat | respond.io | Zendesk | HubSpot | Bitrix24 | GoHighLevel |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Klik untuk menelepon, catatan, rekaman | ◐ | ✓ | ✓ | ✓ | ✓ | ◐ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Call center: IVR, antrean, pemantauan | ✗ | ✓ | ✓ | ✓ | ✗ | – | – | ◐ | ✓ | ✓ | ✓ | ✓ |
-| Panggilan WhatsApp | ✗ | ✓ | ✓ | – | ✗ | – | ✓ | ✓ | – | – | – | – |
+| Klik untuk menelepon, catatan, rekaman | ✓ | ✓ | ✓ | ✓ | ✓ | ◐ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Call center: IVR, antrean, pemantauan | ✓ | ✓ | ✓ | ✓ | ✗ | – | – | ◐ | ✓ | ✓ | ✓ | ✓ |
+| Panggilan WhatsApp | ✓ | ✓ | ✓ | – | ✗ | – | ✓ | ✓ | – | – | – | – |
 | Peran kustom, log audit | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ◐ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Kode dua langkah, batas alamat IP | ✓ | – | – | – | ◐ | ✓ | – | ◐ | ✓ | – | ✓ | – |
-| Masuk lewat SSO perusahaan | ✗ | – | – | – | – | ✓ | – | ✓ | ✓ | ✓ | ✓ | – |
+| Masuk lewat SSO perusahaan | ✓ | – | – | – | – | ✓ | – | ✓ | ✓ | ✓ | ✓ | – |
 | API, webhook masuk dan keluar | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Toko aplikasi siap pakai | ✗ | ◐ | ✓ | – | ◐ | ✓ | – | ◐ | ✓ | ✓ | ✓ | ✓ |
+| Toko aplikasi siap pakai | ◐ | ◐ | ✓ | – | ◐ | ✓ | – | ◐ | ✓ | ✓ | ✓ | ✓ |
 | Dipasang di server sendiri | ✓ | ◐ | – | ✓ | – | – | – | – | – | – | ✓ | – |
 | Aplikasi Android dan iOS | ◐ | ✓ | – | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Sertifikat keamanan (ISO 27001, SOC 2) | ✗ | ✓ | ✓ | ✓ | ✓ | – | ✓ | ✓ | – | ✓ | – | – |
 
-Tampilan HP aplikasi ini dibuka lewat peramban dan bisa dipasang ke layar utama. Belum ada aplikasi di Play Store atau App Store. Telepon memakai Twilio: agen dan pelanggan sama-sama dihubungi lewat nomor biasa.
+Aplikasi Android dan iOS sudah ada kodenya di repo ini dan berhasil dibangun, tetapi belum diterbitkan di Play Store atau App Store. Android diuji di emulator, iOS di simulator, dan keduanya belum dicoba di HP sungguhan. Telepon dan call center berjalan di peramban lewat Twilio atau trunk SIP. SSO memakai OpenID Connect (Google Workspace, Microsoft Entra, Okta, dan sejenisnya), belum SAML. Panggilan WhatsApp hanya untuk nomor yang diizinkan Meta.
 
 ## Yang masih kalah
 
-Urut dari yang paling mungkin ditanyakan pembeli di Indonesia. Ini juga daftar kerja berikutnya.
+### Tidak bisa ditutup dengan kode
 
-1. **Call center penuh**: IVR, antrean, pembagian panggilan, dan softphone di peramban. Qontak, Qiscus, dan Barantum sudah punya. Perlu penyedia telepon atau SIP.
-2. **Panggilan WhatsApp** dari dalam inbox. Qontak, Qiscus, Cekat, respond.io punya.
-3. **Aplikasi Android dan iOS** asli.
-4. **WhatsApp Flows, carousel, grup, dan Coexistence** (satu nomor di aplikasi dan API).
-5. **Pesan suara menjadi teks** supaya AI memahami voice note.
-6. **Sinkron stok dan pesanan marketplace.** Aplikasi ini baru menangani chat Shopee, TikTok Shop, Tokopedia, dan Lazada.
-7. **Variasi produk, banyak gudang, dan cetak label kirim.**
-8. **Kunjungan sales**: rute, geofence, dan tanda tangan pelanggan di lokasi.
-9. **X, WeChat, dan ulasan Google** sebagai kanal. Google Business Messages sudah ditutup sejak Juli 2024, dan DM X berbayar per pesan.
-10. **Email Microsoft 365**, karena butuh OAuth.
-11. **Bertanya soal data dengan bahasa biasa** langsung di menu laporan, dan prediksi menang per deal.
-12. **SSO perusahaan** dan pemindaian kartu nama.
-13. **Tagihan langganan dan paket SaaS.** Satu pemasangan bisa memuat banyak bisnis, tetapi belum ada pembatasan paket atau penagihan ke mereka.
-14. **Pembuat email dan landing page visual**, forum komunitas, dan kursus.
-15. **Toko aplikasi** dengan ratusan integrasi siap pakai. Di sini jalannya lewat API, webhook, dan n8n, Make, atau Zapier.
+1. **Bukti dengan akun sungguhan.** Belum ada kanal, pembayaran, telepon, marketplace, SSO, atau integrasi yang dicoba dengan akun asli. Pesaing sudah dipakai ribuan bisnis tiap hari. Ini yang paling penting ditutup sebelum dijual.
+2. **Aplikasi di Play Store dan App Store.** Perlu akun developer, kunci tanda tangan, dan kebijakan privasi milik Anda.
+3. **Sertifikat ISO 27001 dan SOC 2.** Perlu audit lembaga luar terhadap perusahaan, bukan terhadap kode.
+4. **Status mitra resmi** Meta, Shopee, TikTok Shop, dan lainnya. Tanpa itu sebagian akses, terutama chat marketplace dan WhatsApp Coexistence, bisa ditolak atau dibatasi.
+5. **Tim dukungan, jaminan waktu layanan, dan pusat data sendiri.**
+
+### Masih bisa dikerjakan
+
+1. **Integrasi siap pakai**: 20 aplikasi, sedangkan HubSpot dan Zendesk punya ratusan sampai ribuan. Sisanya lewat Zapier, Make, n8n, API, dan webhook.
+2. **Pemberitahuan HP seketika.** Aplikasi Android dan iOS memeriksa kabar sendiri saat ditutup, di Android tiap sekitar 15 menit. Seketika perlu proyek Firebase dan sertifikat Apple milik Anda. Versi web sudah bisa seketika lewat notifikasi peramban.
+3. **SSO dengan SAML**, untuk perusahaan yang belum memakai OpenID Connect.
+4. **Debit kartu otomatis** untuk langganan. Perlu persetujuan fitur kartu berulang dari Midtrans atau Xendit.
+5. **Tanda tangan kunjungan di aplikasi HP asli**, dan softphone di aplikasi HP. Sekarang keduanya di versi web.
+6. **Pesan dari marketplace lain**, seperti Blibli dan Bukalapak.
+7. **Pembuat situs lengkap** dengan banyak halaman, menu, dan blog.
 
 ## Harga pesaing yang terbaca
 

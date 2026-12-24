@@ -12,24 +12,27 @@ Satu aplikasi untuk semua chat pelanggan, penjualan, layanan, toko, dan pemasara
 
 ## Isi aplikasi
 
-- **Omnichannel**: 17 penghubung kanal dalam satu inbox. WhatsApp resmi, Fonnte, Wablas, Instagram, Messenger, Telegram, LINE, Viber, TikTok, TikTok Shop dan Tokopedia, Shopee, Lazada, email, dua layanan SMS, live chat website, dan kanal kustom.
+- **Omnichannel**: 21 penghubung kanal dalam satu inbox. WhatsApp resmi, Fonnte, Wablas, Instagram, Messenger, Telegram, LINE, Viber, TikTok, X, WeChat, ulasan Google, TikTok Shop dan Tokopedia, Shopee, Lazada, email biasa, email Microsoft 365, dua layanan SMS, live chat website, dan kanal kustom.
+- **WhatsApp lengkap**: template, tombol, carousel, formulir (Flows), grup, satu nomor di HP dan API, dan panggilan suara.
+- **Call center**: telepon di peramban, menu suara (IVR), antrean, daftar telepon otomatis, papan pantau, dengar dan bisiki petugas, rekaman, dan agen suara AI.
+- **Aplikasi HP**: Android (Kotlin, Compose) dan iOS (SwiftUI) di folder `android` dan `ios`.
 - **Inbox**: pembagian chat otomatis, catatan internal, balasan cepat, makro, pesan terjadwal, batal kirim, SLA, dan tanda siapa yang sedang membuka chat.
-- **AI**: agen AI yang bisa mengecek pesanan, membuat pesanan, booking, dan tiket. Ada persetujuan manusia, jejak langkah, soal uji, dan daftar pertanyaan yang gagal dijawab.
+- **AI**: agen AI yang bisa mengecek pesanan, membuat pesanan, booking, dan tiket. Ada persetujuan manusia, jejak langkah, soal uji, dan daftar pertanyaan yang gagal dijawab. Pesan suara diubah menjadi teks, dan laporan bisa ditanya dengan bahasa biasa.
 - **Alur bot dan otomasi**: pembuat alur seret dan sambung dengan riwayat versi, 28 kejadian, dan 30 aksi.
-- **CRM**: kontak, perusahaan, pipeline, skor lead, penawaran dengan tanda tangan, target, tugas, dan kunjungan sales dengan GPS.
-- **Layanan**: tiket, pusat bantuan, portal pelanggan, survei CSAT, NPS, dan CES, serta penilaian mutu chat.
-- **Toko**: katalog, checkout, ongkir, Midtrans, Xendit, transfer manual, voucher, loyalti, dan booking.
-- **Pemasaran**: broadcast dengan uji A/B, segmen, rangkaian pesan, formulir lead, tautan chat, dan laporan iklan sampai pembelian.
-- **Admin**: banyak bisnis dalam satu pemasangan, peran kustom, kode dua langkah, batas alamat IP, log audit, API, webhook, dan server MCP.
+- **CRM**: kontak, perusahaan, pipeline, skor lead, penawaran dengan tanda tangan, target, komisi, prediksi menang, tugas, pemindai kartu nama, serta kunjungan sales dengan GPS, rute, dan tanda tangan pelanggan.
+- **Layanan**: tiket, pusat bantuan, portal pelanggan, survei CSAT, NPS, dan CES, penilaian mutu chat, dan forum komunitas.
+- **Toko**: katalog dengan variasi, banyak gudang, label kirim, checkout, ongkir, Midtrans, Xendit, transfer manual, voucher, loyalti, booking, langganan, kelas online, serta sinkron stok dan pesanan marketplace.
+- **Pemasaran**: broadcast dengan uji A/B, segmen, rangkaian pesan, pembuat landing page dan email, formulir lead, tautan chat, dan laporan iklan sampai pembelian.
+- **Admin**: banyak bisnis dalam satu pemasangan, peran kustom, paket untuk penyewa, kode dua langkah, SSO, batas alamat IP, log audit, API, webhook, server MCP, dan toko aplikasi berisi 20 integrasi.
 
 Perbandingan jujur dengan 44 produk pesaing, termasuk yang masih kalah, ada di [docs/perbandingan-pesaing.md](docs/perbandingan-pesaing.md).
 
 ## Yang perlu diketahui dulu
 
-- **Belum ada kanal, pembayaran, atau layanan AI yang diuji dengan akun sungguhan.** Semuanya ditulis mengikuti dokumentasi, lalu diuji dengan server tiruan. Live chat website adalah pengecualian karena berjalan sendiri. Lihat [status tiap kanal](docs/pendaftaran-kanal.md#status-uji-tiap-kanal).
+- **Belum ada kanal, telepon, pembayaran, marketplace, integrasi, atau layanan AI yang diuji dengan akun sungguhan.** Semuanya ditulis mengikuti dokumentasi, lalu diuji dengan server tiruan. Live chat website adalah pengecualian karena berjalan sendiri. Lihat [status tiap kanal](docs/pendaftaran-kanal.md#status-uji-tiap-kanal).
 - **Mode demo selalu diberi tanda.** Kanal demo tidak mengirim apa pun ke luar, dan pesannya ditandai "simulasi".
 - **Tanpa kunci AI**, agen AI memakai pencarian kata kunci di pengetahuan, bukan model bahasa.
-- **Aplikasi HP** berupa halaman web yang bisa dipasang ke layar utama. Belum ada di Play Store atau App Store.
+- **Aplikasi HP** belum ada di Play Store atau App Store, dan belum dicoba di HP sungguhan. Uji otomatisnya di emulator Android dan simulator iPhone. Halaman webnya juga bisa dipasang ke layar utama.
 
 ## Mencoba di komputer
 
@@ -62,7 +65,9 @@ Yang seru dicoba pertama:
 
 1. **Simulator** (ikon labu di Inbox): berpura-pura menjadi pelanggan, lihat bot dan AI menjawab.
 2. **Live chat**: menu Pengaturan > Kanal chat > Live chat website > Coba.
-3. **Toko**: buka `/toko/toko-kopi-nusa`, belanja, lalu bayar simulasi.
+3. **Telepon**: menu Telepon > Simulator, menelepon sebagai pelanggan tanpa akun apa pun.
+4. **Halaman**: menu Halaman & email, ubah isinya, lalu buka `/h/toko-kopi-nusa/kopi-kantor`.
+5. **Toko**: buka `/toko/toko-kopi-nusa`, belanja, lalu bayar simulasi.
 
 ## Memasang di Hostinger
 
@@ -124,6 +129,9 @@ Setiap kanal memakai akun bisnis Anda sendiri. Langkah lengkapnya ada di [docs/p
 | Fonnte, Wablas | Situs masing-masing | Mudah, tetapi nomor berisiko diblokir WhatsApp |
 | LINE, Viber, TikTok | Situs masing-masing | Sedang, TikTok perlu pengajuan akses |
 | Shopee, Lazada, TikTok Shop dan Tokopedia | Portal developer masing-masing | Sulit, izin chat diberikan terbatas |
+| X, WeChat, ulasan Google, Microsoft 365 | Situs masing-masing | Sedang sampai sulit, X berbayar per pesan |
+| Telepon dan call center | Twilio, atau trunk SIP sendiri | Sedang, nomor Indonesia perlu dokumen usaha |
+| Aplikasi HP di toko aplikasi | Google Play Console dan Apple Developer | Berbayar, dengan akun milik Anda |
 | Pembayaran | Midtrans atau Xendit | Perlu verifikasi usaha |
 | AI | Anthropic atau layanan lain yang cocok | Mudah, bayar sesuai pemakaian |
 
@@ -131,7 +139,32 @@ Setiap kanal memakai akun bisnis Anda sendiri. Langkah lengkapnya ada di [docs/p
 
 - Semua pesaing yang dibaca berbasis web, dan webhook kanal butuh server dengan alamat publik.
 - Laravel berjalan di shared hosting biasa dengan satu cron, jadi biaya bulanannya kecil.
-- Satu kode untuk komputer dan HP. Bila nanti dibuat aplikasi Android, API-nya sudah ada.
+- Satu server melayani web, aplikasi Android, dan aplikasi iOS.
+
+## Aplikasi Android dan iOS
+
+Keduanya aplikasi asli yang meminta alamat server saat pertama dibuka, lalu masuk dengan akun yang sama. Isinya ringkasan, inbox dan balas chat, kontak, pipeline, tugas, telepon, dan kunjungan. Menu lain dibuka lewat web.
+
+**Android** (butuh JDK 17 dan Android SDK):
+
+```bash
+cd android
+./gradlew assembleDebug
+```
+
+Hasilnya `app/build/outputs/apk/debug/app-debug.apk`. Untuk Play Store, buat kunci tanda tangan sendiri, simpan keterangannya di `android/kunci.properties` (`berkas`, `sandi`, `nama`, `sandiKunci`), lalu jalankan `./gradlew bundleRelease`. Berkas kunci tidak ikut masuk repo.
+
+**iOS** (butuh Mac dengan Xcode dan [XcodeGen](https://github.com/yonaskolb/XcodeGen)):
+
+```bash
+cd ios
+xcodegen generate
+open CRM.xcodeproj
+```
+
+Pilih tim Apple Developer Anda di Xcode sebelum memasang ke iPhone.
+
+APK percobaan dan gambar layarnya juga dibuat otomatis oleh GitHub Actions "Aplikasi HP".
 
 ## Pengujian
 
@@ -139,7 +172,7 @@ Setiap kanal memakai akun bisnis Anda sendiri. Langkah lengkapnya ada di [docs/p
 php artisan test
 ```
 
-GitHub Actions menjalankan uji yang sama di SQLite (PHP 8.3) dan MySQL 8 (PHP 8.4) setiap ada perubahan. Uji itu membuka semua halaman, memeriksa pemisahan data antar bisnis, izin tiap peran, bentuk pesan ke-17 kanal, pembayaran, booking, bot, AI, broadcast, SLA, API, dan live chat.
+GitHub Actions menjalankan uji yang sama di SQLite (PHP 8.3) dan MySQL 8 (PHP 8.4) setiap ada perubahan. Uji itu membuka semua halaman, memeriksa pemisahan data antar bisnis, izin tiap peran, bentuk pesan ke-21 kanal, telepon, pembayaran, marketplace, langganan, booking, bot, AI, broadcast, SLA, SSO, integrasi, API, dan live chat.
 
 ## Untuk pengembang
 

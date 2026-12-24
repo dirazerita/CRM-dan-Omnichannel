@@ -10,6 +10,8 @@ const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).forEach((e) => {
     for (const m of s.matchAll(/x-i name="([a-z0-9-]+)"/g)) used.add(m[1]);
     for (const m of s.matchAll(/icon(?:"|'|)\s*(?:=>|:|=)\s*["']([a-z0-9-]+)["']/g)) used.add(m[1]);
     for (const m of s.matchAll(/ikon\(['"]([a-z0-9-]+)['"]/g)) used.add(m[1]);
+    // Nama ikon yang dipilih lewat syarat, misalnya :name="$x ? 'check' : 'circle'"
+    for (const m of s.matchAll(/x-i :name="([^"]+)"/g)) for (const q of m[1].matchAll(/[?:]\s*'([a-z][a-z0-9-]+)'/g)) used.add(q[1]);
     for (const m of s.matchAll(/@icons\(([^)]+)\)/g)) m[1].split(',').forEach((x) => used.add(x.trim()));
 });
 ['resources/views', 'resources/js', 'app'].forEach(walk);
