@@ -65,7 +65,7 @@ Yang seru dicoba pertama:
 
 1. **Simulator** (ikon labu di Inbox): berpura-pura menjadi pelanggan, lihat bot dan AI menjawab.
 2. **Live chat**: menu Pengaturan > Kanal chat > Live chat website > Coba.
-3. **Telepon**: menu Telepon > Simulator, menelepon sebagai pelanggan tanpa akun apa pun.
+3. **Telepon**: menu Telepon > Telepon latihan, menelepon sebagai pelanggan tanpa akun apa pun.
 4. **Halaman**: menu Halaman & email, ubah isinya, lalu buka `/h/toko-kopi-nusa/kopi-kantor`.
 5. **Toko**: buka `/toko/toko-kopi-nusa`, belanja, lalu bayar simulasi.
 
