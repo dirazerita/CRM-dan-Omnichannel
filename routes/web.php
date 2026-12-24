@@ -51,6 +51,7 @@ Route::get('tiket/{token}', [P\HelpController::class, 'ticket'])->name('public.t
 Route::post('tiket/{token}', [P\HelpController::class, 'ticketReply'])->middleware('throttle:10,1');
 Route::get('nilai/{token}', [P\SurveyController::class, 'show'])->name('public.survey');
 Route::post('nilai/{token}', [P\SurveyController::class, 'store'])->middleware('throttle:10,1');
+Route::get('kalender/{workspace}/{user}/{v}.ics', [P\CalendarController::class, 'show'])->middleware(['signed', 'throttle:60,1'])->whereNumber(['workspace', 'user'])->name('public.calendar');
 Route::get('k/{code}', [P\LinkController::class, 'click']);
 Route::get('o/{code}', [P\LinkController::class, 'open']);
 Route::get('l/{code}', [P\LinkController::class, 'chat'])->name('public.link');

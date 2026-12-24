@@ -193,4 +193,17 @@ class AutomationTest extends TestCase
         $this->postJson("/w/{$c->uuid}/sinkron", ['token' => 'palsu'])->assertNotFound();
         $this->assertFalse((bool) Message::latest('id')->first()->is_simulated);
     }
+
+    public function test_supervisor_diberi_tahu_saat_keluhan_melonjak(): void
+    {
+        $w = $this->shop();
+        $c = $this->demoChannel();
+        foreach (range(1, 6) as $i) {
+            $this->in($c, 'Barang rusak, saya kecewa', [], '62813000000'.$i.'0');
+        }
+        \App\Services\Scheduler::minute();
+        \App\Services\Scheduler::minute();
+        Tenant::set($w);
+        $this->assertSame(1, \App\Models\UserNotification::where('title', 'Keluhan melonjak')->count());
+    }
 }

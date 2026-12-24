@@ -142,4 +142,39 @@ class CommerceTest extends TestCase
         $this->from('/penawaran/'.$q->token)->post('/penawaran/'.$q->token, ['accept' => 0])->assertSessionHas('gagal');
         $this->assertSame('accepted', $q->fresh()->status);
     }
+
+    public function test_tagihan_diingatkan_sekali_lalu_dibatalkan_dan_stok_kembali(): void
+    {
+        $w = $this->toko();
+        $w->putSettings(['store.remind_hours' => 2, 'store.cancel_hours' => 24, 'campaign.quiet_from' => '', 'campaign.quiet_to' => '']);
+        Tenant::set($w->fresh());
+        $ch = $this->channel('telegram', [], ['is_demo' => true]);
+        \App\Omni\Inbound::process($ch, [new \App\Omni\InboundMessage(userId: '9', externalId: 'm1', text: 'Halo', name: 'Sari')]);
+        $v = \App\Models\Conversation::first();
+        $p = Product::create(['name' => 'Kopi', 'price' => 50000, 'stock' => 3, 'is_active' => true]);
+        $o = Orders::create($v->contact, [['product_id' => $p->id, 'qty' => 1]], ['conversation_id' => $v->id, 'source' => 'chat']);
+        $this->assertSame(0, Orders::chase());
+        $this->travel(3)->hours();
+        $this->assertSame(1, Orders::chase());
+        $this->assertSame(0, Orders::chase());
+        $this->assertStringContainsString('masih menunggu pembayaran', $v->messages()->latest('id')->value('body'));
+        $this->assertSame(2, $p->fresh()->stock);
+        $this->travel(22)->hours();
+        Orders::chase();
+        $this->assertSame('cancelled', $o->fresh()->status);
+        $this->assertSame(3, $p->fresh()->stock);
+    }
+
+    public function test_kalender_pribadi_hanya_lewat_alamat_yang_benar(): void
+    {
+        $w = $this->toko();
+        $u = $this->owner($w);
+        \App\Models\Task::create(['title' => 'Telepon Sari, jam 9', 'type' => 'call', 'user_id' => $u->id, 'due_at' => now()->addDay()]);
+        $url = \App\Http\Controllers\PublicSite\CalendarController::url($u, $w);
+        Tenant::set(null);
+        $this->assertStringContainsString('SUMMARY:Telepon Sari\, jam 9', $this->get($url)->assertOk()->assertHeader('Content-Type', 'text/calendar; charset=utf-8')->getContent());
+        $this->get($url.'x')->assertForbidden();
+        $u->update(['password' => bcrypt('baru-sekali')]);
+        $this->get($url)->assertNotFound();
+    }
 }

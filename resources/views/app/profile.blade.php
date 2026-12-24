@@ -33,6 +33,10 @@
                     <button class="btn btn-primary">Aktifkan</button>
                 @endif
             </form>
+            <section class="card space-y-3 p-5" x-data><h2 class="font-bold">Kalender</h2>
+                <p class="text-muted">Tugas dan booking Anda bisa tampil di Google Calendar, Outlook, atau kalender HP. Salin alamat ini, lalu pilih "Tambah kalender dari URL".</p>
+                <button type="button" class="btn" x-on:click="salin(@js(\App\Http\Controllers\PublicSite\CalendarController::url($u, \App\Support\Tenant::get())))"><x-i name="copy" /> Salin alamat kalender</button>
+                <p class="text-[13px] text-muted">Alamat ini rahasia. Mengganti kata sandi membuat alamat lama berhenti.</p></section>
         </div>
     </div>
 </x-layout>

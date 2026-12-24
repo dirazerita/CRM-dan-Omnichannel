@@ -13,7 +13,7 @@ class Order extends Model
 
     protected $casts = [
         'subtotal' => 'float', 'discount' => 'float', 'shipping_cost' => 'float', 'tax' => 'float', 'total' => 'float',
-        'paid_at' => 'datetime', 'shipped_at' => 'datetime', 'completed_at' => 'datetime',
+        'paid_at' => 'datetime', 'reminded_at' => 'datetime', 'shipped_at' => 'datetime', 'completed_at' => 'datetime',
     ];
 
     public const STATUSES = ['new' => 'Baru', 'processing' => 'Diproses', 'shipped' => 'Dikirim', 'completed' => 'Selesai', 'cancelled' => 'Dibatalkan'];

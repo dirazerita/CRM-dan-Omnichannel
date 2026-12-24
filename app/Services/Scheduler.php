@@ -33,6 +33,8 @@ class Scheduler
                     'kanal' => fn () => self::poll(),
                     'webhook' => fn () => WebhookSender::retry(),
                     'booking' => fn () => Bookings::remind(),
+                    'tagihan' => fn () => Orders::chase(),
+                    'lonjakan' => fn () => self::surge(),
                 ] as $name => $job) {
                     try {
                         $n = $job();
@@ -67,6 +69,23 @@ class Scheduler
                 }
             });
         }
+    }
+
+    /** Beri tahu supervisor saat keluhan mendadak jauh lebih banyak dari biasanya. */
+    private static function surge(): int
+    {
+        if (now()->minute % 10 !== 0 && ! app()->runningUnitTests()) {
+            return 0;
+        }
+        $bad = fn ($from, $to) => \App\Models\Conversation::where('sentiment', 'negatif')->whereBetween('last_inbound_at', [$from, $to])->count();
+        $now = $bad(now()->subHour(), now());
+        $usual = $bad(now()->subDays(8), now()->subDay()) / (7 * 24);
+        if ($now < 5 || $now < 3 * $usual || ! Cache::add('lonjakan:'.Tenant::id(), 1, 6 * 3600)) {
+            return 0;
+        }
+        Notifier::managers('Keluhan melonjak', $now.' percakapan bernada negatif dalam satu jam terakhir. Biasanya '.str_replace('.', ',', (string) round($usual, 1)).'.', route('inbox'));
+
+        return 1;
     }
 
     private static function taskReminders(): int

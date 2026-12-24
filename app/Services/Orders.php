@@ -174,7 +174,35 @@ class Orders
         }
     }
 
+    /** Ingatkan pesanan yang belum dibayar, lalu batalkan bila lewat batas supaya stoknya kembali. */
+    public static function chase(): int
+    {
+        $remind = (int) Tenant::setting('store.remind_hours', 0);
+        $cancel = (int) Tenant::setting('store.cancel_hours', 0);
+        $open = fn () => Order::where('status', 'new')->where('payment_status', 'unpaid')->whereIn('source', ['chat', 'toko', 'whatsapp', 'manual', 'penawaran']);
+        $n = 0;
+        if ($cancel) {
+            foreach ($open()->where('created_at', '<', now()->subHours($cancel))->with('items.product', 'contact', 'conversation')->limit(100)->get() as $o) {
+                // Pembayaran bisa masuk tepat sebelum giliran ini.
+                if ($o->fresh()->payment_status === 'unpaid') {
+                    self::setStatus($o, 'cancelled');
+                    $n++;
+                }
+            }
+        }
+        if ($remind && ! Quiet::active()) {
+            foreach ($open()->whereNull('reminded_at')->whereNotNull('conversation_id')->whereBetween('created_at', [now()->subDays(3), now()->subHours($remind)])->with('contact', 'conversation')->limit(100)->get() as $o) {
+                $o->update(['reminded_at' => now()]);
+                self::notify($o, 'reminder');
+                $n++;
+            }
+        }
+
+        return $n;
+    }
+
     public const NOTICES = [
+        'reminder' => 'Halo {{nama_depan}}, pesanan {{pesanan.nomor}} sebesar {{pesanan.total}} masih menunggu pembayaran. Bayar di sini: {{pesanan.link}}',
         'paid' => 'Terima kasih {{nama_depan}}, pembayaran {{pesanan.nomor}} sebesar {{pesanan.total}} sudah kami terima.',
         'shipped' => 'Pesanan {{pesanan.nomor}} sudah dikirim lewat {{pesanan.kurir}} dengan resi {{pesanan.resi}}.',
         'completed' => 'Pesanan {{pesanan.nomor}} sudah selesai. Terima kasih sudah belanja di {{bisnis}}.',
