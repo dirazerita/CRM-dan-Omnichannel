@@ -21,6 +21,7 @@ class Nav
         'Layanan' => [
             ['route' => 'tickets.index', 'label' => 'Tiket', 'icon' => 'ticket', 'match' => 'tickets.*', 'can' => 'tickets.view'],
             ['route' => 'kb.index', 'label' => 'Pusat bantuan', 'icon' => 'book-open', 'match' => 'kb.*', 'can' => 'kb.edit'],
+            ['route' => 'forum.index', 'label' => 'Komunitas', 'icon' => 'users-round', 'match' => 'forum.*', 'can' => 'kb.edit'],
             ['route' => 'surveys.index', 'label' => 'Survei', 'icon' => 'smile', 'match' => 'surveys.*', 'can' => 'reports.view'],
             ['route' => 'qa.index', 'label' => 'Mutu chat', 'icon' => 'badge-check', 'match' => 'qa.*', 'can' => 'qa.review'],
             ['route' => 'calls.index', 'label' => 'Telepon', 'icon' => 'phone', 'match' => 'calls.*|phone.*', 'can' => 'calls.use'],
@@ -29,11 +30,13 @@ class Nav
             ['route' => 'orders.index', 'label' => 'Pesanan', 'icon' => 'shopping-bag', 'match' => 'orders.*|subscriptions.*', 'can' => 'commerce.view'],
             ['route' => 'products.index', 'label' => 'Produk', 'icon' => 'package', 'match' => 'products.*|stock.*|market.*', 'can' => 'commerce.view'],
             ['route' => 'bookings.index', 'label' => 'Booking', 'icon' => 'calendar-clock', 'match' => 'bookings.*', 'can' => 'commerce.view'],
+            ['route' => 'courses.index', 'label' => 'Kelas online', 'icon' => 'graduation-cap', 'match' => 'courses.*', 'can' => 'commerce.edit'],
             ['route' => 'loyalty.index', 'label' => 'Loyalti', 'icon' => 'gift', 'match' => 'loyalty.*', 'can' => 'commerce.view'],
         ],
         'Pemasaran & otomasi' => [
             ['route' => 'campaigns.index', 'label' => 'Broadcast', 'icon' => 'megaphone', 'match' => 'campaigns.*', 'can' => 'campaigns.view'],
             ['route' => 'templates.index', 'label' => 'Template & grup', 'icon' => 'layout-template', 'match' => 'templates.*|wa-groups.*', 'can' => 'campaigns.view'],
+            ['route' => 'site.index', 'label' => 'Halaman & email', 'icon' => 'panels-top-left', 'match' => 'site.*', 'can' => 'campaigns.view'],
             ['route' => 'automation.index', 'label' => 'Otomasi', 'icon' => 'zap', 'match' => 'automation.*', 'can' => 'automation.edit'],
             ['route' => 'flows.index', 'label' => 'Alur bot', 'icon' => 'workflow', 'match' => 'flows.*', 'can' => 'automation.edit'],
             ['route' => 'ai.index', 'label' => 'Agen AI', 'icon' => 'bot', 'match' => 'ai.*', 'can' => 'automation.edit'],
@@ -41,7 +44,7 @@ class Nav
         'Bisnis' => [
             ['route' => 'reports.index', 'label' => 'Laporan', 'icon' => 'chart-column', 'match' => 'reports.*', 'can' => 'reports.view'],
             ['route' => 'channels.index', 'label' => 'Kanal chat', 'icon' => 'plug', 'match' => 'channels.*', 'can' => 'settings.manage'],
-            ['route' => 'settings.index', 'label' => 'Pengaturan', 'icon' => 'settings', 'match' => 'settings.*|kelola.*|team.*|integrations.*|audit.*|operator.*', 'can' => null],
+            ['route' => 'settings.index', 'label' => 'Pengaturan', 'icon' => 'settings', 'match' => 'settings.*|kelola.*|team.*|integrations.*|audit.*|operator.*|apps.*', 'can' => null],
         ],
     ];
 

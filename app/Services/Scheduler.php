@@ -32,6 +32,7 @@ class Scheduler
                     'tugas' => fn () => self::taskReminders(),
                     'kanal' => fn () => self::poll(),
                     'marketplace' => fn () => Marketplace::run(),
+                    'toko' => fn () => \App\Integrations\Shops::run(),
                     'webhook' => fn () => WebhookSender::retry(),
                     'booking' => fn () => Bookings::remind(),
                     'langganan' => fn () => Subscriptions::run(),

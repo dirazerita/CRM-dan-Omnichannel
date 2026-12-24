@@ -62,6 +62,22 @@ class ReportController extends Controller
         });
     }
 
+    public function ask(Request $r)
+    {
+        $q = \App\Services\DataQuery::limit((string) $r->query('q'));
+        $x = null;
+        if ($q !== '') {
+            try {
+                $x = \App\Services\DataQuery::ask($q);
+            } catch (\Throwable $e) {
+                report($e);
+                $x = ['answer' => ($s = \App\Services\DataQuery::parse($q)) ? \App\Services\DataQuery::run($s) : null, 'how' => 'gagal'];
+            }
+        }
+
+        return view('reports.ask', ['q' => $q, 'x' => $x, 'ai' => \App\Ai\Llm::ready()]);
+    }
+
     public function custom(Request $r)
     {
         $cfg = array_filter($r->only('source', 'group', 'metric', 'range', 'chart'));

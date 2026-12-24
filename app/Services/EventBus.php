@@ -57,6 +57,7 @@ class EventBus
                 fn () => Scoring::apply($event, $ctx),
                 fn () => Automation::handle($event, $ctx),
                 fn () => WebhookSender::queue($event, $ctx),
+                fn () => \App\Integrations\Sender::handle($event, $ctx),
             ] as $listener) {
                 try {
                     $listener();

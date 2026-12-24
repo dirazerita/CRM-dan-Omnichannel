@@ -36,5 +36,5 @@
         </div>
     </form>
     {{ $rows->links() }}
-    <x-modal id="kontak-baru" title="Kontak baru" wide><form method="post" action="{{ route('contacts.store') }}">@csrf @include('contacts._form')<button class="btn btn-primary mt-5 w-full">Simpan kontak</button></form></x-modal>
+    <x-modal id="kontak-baru" title="Kontak baru" wide><form method="post" action="{{ route('contacts.store') }}" x-data="kartuNama(@js(route('contacts.card')))">@csrf<label class="btn mb-4 cursor-pointer"><x-i name="scan-line" /> <span x-text="busy ? 'Membaca kartu' : 'Pindai kartu nama'">Pindai kartu nama</span><input type="file" class="sr-only" accept="image/jpeg,image/png,image/webp" capture="environment" x-on:change="baca($event)"></label> @include('contacts._form')<button class="btn btn-primary mt-5 w-full">Simpan kontak</button></form></x-modal>
 </x-layout>

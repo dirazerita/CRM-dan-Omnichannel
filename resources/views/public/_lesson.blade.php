@@ -1,0 +1,2 @@
+@if ($u = \App\Support\PageBlocks::embed($l->video_url))<iframe src="{{ $u }}" title="{{ $l->title }}" class="mt-5 aspect-video w-full rounded-2xl border-0" allow="encrypted-media; picture-in-picture; fullscreen"></iframe>@elseif ($l->video_url)<a class="btn mt-5" target="_blank" rel="noopener" href="{{ $l->video_url }}"><x-i name="circle-play" /> Buka video</a>@endif
+<h2 class="mt-5 text-xl font-bold">{{ $l->title }}</h2>@if ($l->body)<div class="prose-kb mt-3 text-[16px] leading-relaxed">{!! \App\Support\PageBlocks::md($l->body) !!}</div>@endif

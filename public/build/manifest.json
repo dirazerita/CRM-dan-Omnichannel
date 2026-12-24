@@ -16,7 +16,7 @@
     "src": "node_modules/@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-vietnamese-wght-normal.woff2"
   },
   "node_modules/@twilio/voice-sdk/esm/twilio.js": {
-    "file": "assets/twilio-B_Lp_8Xf.js",
+    "file": "assets/twilio-C3S89xay.js",
     "name": "twilio",
     "src": "node_modules/@twilio/voice-sdk/esm/twilio.js",
     "isDynamicEntry": true,
@@ -25,7 +25,7 @@
     ]
   },
   "node_modules/qrcode/lib/browser.js": {
-    "file": "assets/browser-18OqwuKO.js",
+    "file": "assets/browser-CN-LMwsG.js",
     "name": "browser",
     "src": "node_modules/qrcode/lib/browser.js",
     "isDynamicEntry": true,
@@ -34,7 +34,7 @@
     ]
   },
   "resources/css/app.css": {
-    "file": "assets/app-vLrrQBQ4.css",
+    "file": "assets/app-CquQVT6A.css",
     "name": "app",
     "names": [
       "app.css"
@@ -49,7 +49,7 @@
     ]
   },
   "resources/js/app.js": {
-    "file": "assets/app-D9tnJBwM.js",
+    "file": "assets/app-DoHT9iiy.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,

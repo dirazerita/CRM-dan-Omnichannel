@@ -211,6 +211,14 @@ class ContactController extends Controller
 
     private const TARGETS = ['name' => 'Nama', 'phone' => 'Nomor HP', 'email' => 'Email', 'company' => 'Perusahaan', 'job_title' => 'Jabatan', 'city' => 'Kota', 'province' => 'Provinsi', 'address' => 'Alamat', 'birthday' => 'Tanggal lahir', 'source' => 'Sumber', 'tags' => 'Label (pisahkan koma)'];
 
+    public function card(Request $r)
+    {
+        $f = $r->validate(['photo' => 'required|image|mimes:jpg,jpeg,png,webp|max:8192'])['photo'];
+        abort_unless(\App\Ai\Llm::ready(), 422, 'Pemindai kartu nama memakai AI. Isi dulu kunci AI di menu Agen AI.');
+
+        return \App\Ai\Assist::readCard($f->getRealPath(), $f->getMimeType());
+    }
+
     public function importForm()
     {
         return view('contacts.import', ['targets' => self::TARGETS + CustomFields::of('contact')->mapWithKeys(fn ($f) => ['custom.'.$f->key => $f->label])->all()]);

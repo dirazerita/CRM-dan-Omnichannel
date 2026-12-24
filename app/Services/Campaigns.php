@@ -129,11 +129,11 @@ class Campaigns
             $payload = $x['payload'];
         } else {
             $body = Template::render($r->variant === 'B' && $c->body_b ? $c->body_b : ($c->body ?: $c->template?->render(array_map(fn ($x) => Template::render((string) $x, $ctx, $vars), array_values($c->variables ?? [])))), $ctx, $vars);
-            if ($link && ! str_contains($body, $link) && $channel->type !== 'email') {
+            if ($link && ! str_contains($body, $link) && ! in_array($channel->type, ['email', 'microsoft365'], true)) {
                 $body .= "\n\n".$link;
             }
         }
-        if ($channel->type === 'email') {
+        if (in_array($channel->type, ['email', 'microsoft365'], true)) {
             $unsub = url('/berhenti/'.$r->click_code);
             $payload['subject'] = Template::render($c->subject ?: $c->name, $ctx, $vars);
             $payload['unsubscribe_url'] = $unsub;
@@ -141,7 +141,13 @@ class Campaigns
             $payload['html'] = '<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.6;max-width:600px">'.$html.($link && ! str_contains($body, $link) ? '<p><a href="'.$link.'">Buka tautan</a></p>' : '')
                 .'<p style="color:#888;font-size:12px;margin-top:32px">Tidak ingin menerima email ini? <a href="'.$unsub.'">Berhenti berlangganan</a></p><img src="'.url('/o/'.$r->click_code).'" width="1" height="1" alt=""></div>';
         }
-        $media = $c->media_path && empty($payload['template']) && $channel->type !== 'email' ? [['type' => \App\Omni\Media::kind(pathinfo($c->media_path, PATHINFO_EXTENSION)), 'path' => $c->media_path, 'name' => basename($c->media_path)]] : [];
+        if (in_array($channel->type, ['email', 'microsoft365'], true) && ! $fallback && ($page = $c->site_page_id ? \App\Models\SitePage::find($c->site_page_id) : null)) {
+            // Variabel diisi setelah HTML jadi, dan nilainya diamankan dulu supaya nama pelanggan tidak bisa menyisipkan kode.
+            $html = \App\Support\PageBlocks::email($page->blocks, $page->theme ?? [], '<br><a href="'.$unsub.'" style="color:#6d7b75">Berhenti berlangganan</a>');
+            $payload['html'] = preg_replace_callback('/\{\{\s*([\w.]+)\s*\}\}/', fn ($m) => e(Template::render('{{'.$m[1].'}}', $ctx, $vars)), $html).'<img src="'.url('/o/'.$r->click_code).'" width="1" height="1" alt="">';
+            $body = trim($body) !== '' ? $body : $page->name;
+        }
+        $media = $c->media_path && empty($payload['template']) && ! in_array($channel->type, ['email', 'microsoft365'], true) ? [['type' => \App\Omni\Media::kind(pathinfo($c->media_path, PATHINFO_EXTENSION)), 'path' => $c->media_path, 'name' => basename($c->media_path)]] : [];
         $r->update(['status' => 'sending', 'used_fallback' => $fallback]);
         $m = Outbound::send($conv, ['body' => $body, 'payload' => $payload ?: null, 'attachments' => $media], ['sender_type' => 'bot', 'campaign_id' => $c->id]);
         $r->update(['message_id' => $m->id]);

@@ -17,7 +17,7 @@ use Illuminate\Validation\ValidationException;
 
 class Orders
 {
-    public const SOURCES = ['manual' => 'Dicatat tim', 'chat' => 'Chat', 'toko' => 'Toko', 'whatsapp' => 'Katalog WhatsApp', 'penawaran' => 'Penawaran', 'api' => 'API', 'otomasi' => 'Otomasi', 'impor' => 'Impor', 'marketplace' => 'Marketplace', 'langganan' => 'Langganan'];
+    public const SOURCES = ['manual' => 'Dicatat tim', 'chat' => 'Chat', 'toko' => 'Toko', 'whatsapp' => 'Katalog WhatsApp', 'penawaran' => 'Penawaran', 'api' => 'API', 'otomasi' => 'Otomasi', 'impor' => 'Impor', 'marketplace' => 'Marketplace', 'langganan' => 'Langganan', 'woocommerce' => 'WooCommerce', 'shopify' => 'Shopify'];
 
     /**
      * @param  list<array{product_id?:?int,name?:string,qty:float|int,price?:float}>  $items
@@ -154,6 +154,7 @@ class Orders
         if ($o->subscription_id) {
             Subscriptions::paid($o);
         }
+        Courses::paid($o);
         self::notify($o, 'paid');
         EventBus::fire('order.paid', ['order' => $o, 'conversation' => $o->conversation]);
     }

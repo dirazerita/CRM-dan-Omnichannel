@@ -20,13 +20,13 @@ class PagesTest extends TestCase
 
     private function id(string $param, string $uri): mixed
     {
-        $class = ['waForm' => Models\WaForm::class, 'group' => Models\WaGroup::class, 'dialer' => Models\Dialer::class, 'call' => Models\Call::class, 'conversation' => Models\Conversation::class, 'contact' => Models\Contact::class, 'company' => Models\Company::class, 'deal' => Models\Deal::class, 'quote' => Models\Quote::class, 'form' => Models\LeadForm::class, 'ticket' => Models\Ticket::class, 'article' => Models\KbArticle::class, 'order' => Models\Order::class, 'campaign' => Models\Campaign::class, 'rule' => Models\AutomationRule::class, 'flow' => Models\Flow::class, 'agent' => Models\AiAgent::class, 'channel' => Models\Channel::class][$param] ?? null;
+        $class = ['page' => Models\SitePage::class, 'topic' => Models\ForumTopic::class, 'course' => Models\Course::class, 'waForm' => Models\WaForm::class, 'group' => Models\WaGroup::class, 'dialer' => Models\Dialer::class, 'call' => Models\Call::class, 'conversation' => Models\Conversation::class, 'contact' => Models\Contact::class, 'company' => Models\Company::class, 'deal' => Models\Deal::class, 'quote' => Models\Quote::class, 'form' => Models\LeadForm::class, 'ticket' => Models\Ticket::class, 'article' => Models\KbArticle::class, 'order' => Models\Order::class, 'campaign' => Models\Campaign::class, 'rule' => Models\AutomationRule::class, 'flow' => Models\Flow::class, 'agent' => Models\AiAgent::class, 'channel' => Models\Channel::class][$param] ?? null;
 
         return match (true) {
             str_contains($uri, '{resource}') => null,
             $param === 'campaign' && str_contains($uri, 'ubah') => Models\Campaign::whereIn('status', ['draft', 'scheduled'])->value('id') ?? Models\Campaign::create(['name' => 'Draf uji', 'channel_id' => Models\Channel::value('id'), 'status' => 'draft'])->id,
             $class !== null => $class::value('id'),
-            $param === 'tab' => 'tim', $param === 'section' => 'inbox', $param === 'type' && str_contains($uri, 'kanal') => 'whatsapp', $param === 'type' => 'percakapan',
+            $param === 'key' => 'woocommerce', $param === 'tab' => 'tim', $param === 'section' => 'inbox', $param === 'type' && str_contains($uri, 'kanal') => 'whatsapp', $param === 'type' => 'percakapan',
             default => null,
         };
     }
@@ -91,7 +91,7 @@ class PagesTest extends TestCase
         $rec = Models\CampaignRecipient::first();
         $q = Models\Quote::whereIn('status', ['sent', 'viewed', 'accepted'])->first();
         $b = Models\Booking::first();
-        $urls = ['toko/'.$w->slug, 'booking/'.$w->slug, 'bantuan/'.$w->slug, 'bantuan/'.$w->slug.'?q=kirim', 'bantuan/'.$w->slug.'/tiket', 'bantuan/'.$w->slug.'/a/'.Models\KbArticle::where('is_internal', false)->where('status', 'published')->value('slug'), 'f/'.Models\LeadForm::value('slug'), 'tiket/'.Models\Ticket::value('token'), 'invoice/'.Models\Order::where('payment_status', 'unpaid')->value('token'), 'invoice/'.Models\Order::where('payment_status', 'paid')->value('token'), 'penawaran/'.$q->token, 'jadwal/'.$b->token, 'nilai/'.Models\SurveyResponse::whereNotNull('answered_at')->value('token'), 'w/'.$web->uuid, 'w/'.$web->uuid.'/coba', 'masuk', 'lupa'];
+        $urls = ['h/'.$w->slug.'/kopi-kantor', 'komunitas/'.$w->slug, 'komunitas/'.$w->slug.'/'.Models\ForumTopic::where('status', 'open')->value('id'), 'kelas/'.$w->slug, 'kelas/'.$w->slug.'/seduh-manual', 'belajar/'.Models\Enrollment::value('token'), 'masuk/sso', 'toko/'.$w->slug, 'booking/'.$w->slug, 'bantuan/'.$w->slug, 'bantuan/'.$w->slug.'?q=kirim', 'bantuan/'.$w->slug.'/tiket', 'bantuan/'.$w->slug.'/a/'.Models\KbArticle::where('is_internal', false)->where('status', 'published')->value('slug'), 'f/'.Models\LeadForm::value('slug'), 'tiket/'.Models\Ticket::value('token'), 'invoice/'.Models\Order::where('payment_status', 'unpaid')->value('token'), 'invoice/'.Models\Order::where('payment_status', 'paid')->value('token'), 'penawaran/'.$q->token, 'jadwal/'.$b->token, 'nilai/'.Models\SurveyResponse::whereNotNull('answered_at')->value('token'), 'w/'.$web->uuid, 'w/'.$web->uuid.'/coba', 'masuk', 'lupa'];
         if ($rec) {
             $urls[] = 'berhenti/'.$rec->click_code;
         }

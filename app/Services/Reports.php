@@ -196,6 +196,17 @@ class Reports
         ];
     }
 
+    /** Nama yang bisa dibaca untuk nilai kelompok. */
+    public static function names(string $group, string $class, Collection $keys): Collection
+    {
+        return match ($group) {
+            'owner_id', 'assignee_id', 'user_id' => Tenant::get()->users()->pluck('name', 'users.id'),
+            'channel_id' => Channel::pluck('name', 'id'), 'stage_id' => \App\Models\Stage::pluck('name', 'id'), 'lifecycle_stage_id' => \App\Models\LifecycleStage::pluck('name', 'id'),
+            'status' => collect($class === Conversation::class ? Conversation::STATUSES : ($class === Ticket::class ? Ticket::STATUSES : ($class === Order::class ? Order::STATUSES : ($class === Call::class ? Call::STATUSES : ['open' => 'Terbuka', 'won' => 'Menang', 'lost' => 'Kalah'])))),
+            'priority' => collect(Conversation::PRIORITIES), 'source' => $keys->mapWithKeys(fn ($k) => [$k => $k ? sumber($k) : 'Tidak diisi']), 'payment_status' => collect(Order::PAYMENT), default => collect(),
+        };
+    }
+
     /** @return list<array{label:string,value:float}> */
     public static function custom(array $cfg): array
     {
@@ -209,12 +220,7 @@ class Reports
         $group = $cfg['group'];
         $expr = $fn === 'count' ? 'count(*)' : "{$fn}({$col})";
         $rows = $class::query()->whereBetween($date, [$a, $b])->selectRaw("{$group} as g, {$expr} as v")->groupBy($group)->pluck('v', 'g');
-        $names = match ($group) {
-            'owner_id', 'assignee_id', 'user_id' => Tenant::get()->users()->pluck('name', 'users.id'),
-            'channel_id' => Channel::pluck('name', 'id'), 'stage_id' => \App\Models\Stage::pluck('name', 'id'), 'lifecycle_stage_id' => \App\Models\LifecycleStage::pluck('name', 'id'),
-            'status' => collect($class === Conversation::class ? Conversation::STATUSES : ($class === Ticket::class ? Ticket::STATUSES : ($class === Order::class ? Order::STATUSES : ['open' => 'Terbuka', 'won' => 'Menang', 'lost' => 'Kalah']))),
-            'priority' => collect(Conversation::PRIORITIES), 'source' => $rows->keys()->mapWithKeys(fn ($k) => [$k => $k ? sumber($k) : 'Tidak diisi']), 'payment_status' => collect(Order::PAYMENT), default => collect(),
-        };
+        $names = self::names($group, $class, $rows->keys());
 
         return $rows->map(fn ($v, $g) => ['label' => (string) ($names[$g] ?? ($g === '' || $g === null ? 'Tidak diisi' : $g)), 'value' => round((float) $v, 1)])->sortByDesc('value')->take(20)->values()->all();
     }

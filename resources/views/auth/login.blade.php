@@ -12,5 +12,6 @@
                 <div class="flex flex-wrap gap-1.5">@foreach (['owner' => 'Pemilik', 'supervisor' => 'Supervisor', 'cs' => 'Agen CS', 'sales' => 'Sales'] as $k => $v)<button type="button" class="btn btn-sm" x-on:click="$refs.email.value = '{{ $k }}@demo.test'; $refs.password.value = 'demo12345'; $el.form.requestSubmit()">{{ $v }}</button>@endforeach</div></div>
         @endif
     </form>
+    <p class="mt-4 text-center text-[13px]"><a class="link" href="{{ route('sso') }}">Masuk dengan SSO perusahaan</a></p>
     @if ($open)<p class="mt-4 text-center text-[13px] text-muted">Belum punya akun? <a class="link" href="{{ route('register') }}">Daftarkan bisnis</a></p>@endif
 </x-guest>

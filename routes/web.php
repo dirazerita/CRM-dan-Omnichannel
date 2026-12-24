@@ -12,6 +12,9 @@ Route::middleware('guest')->group(function () {
     Route::post('masuk', [C\AuthController::class, 'attempt'])->middleware('throttle:10,1');
     Route::get('daftar', [C\AuthController::class, 'register'])->name('register');
     Route::post('daftar', [C\AuthController::class, 'store'])->middleware('throttle:6,1');
+    Route::get('masuk/sso', [C\SsoController::class, 'form'])->name('sso');
+    Route::get('masuk/sso/balik', [C\SsoController::class, 'callback'])->middleware('throttle:20,1')->name('sso.callback');
+    Route::get('masuk/sso/{slug}', [C\SsoController::class, 'start'])->middleware('throttle:20,1')->name('sso.start');
     Route::get('kode', [C\AuthController::class, 'challenge'])->name('2fa');
     Route::post('kode', [C\AuthController::class, 'verify'])->middleware('throttle:6,1');
     Route::get('lupa', [C\AuthController::class, 'forgot'])->name('password.request');
@@ -37,6 +40,7 @@ Route::get('bayar/demo/{reference}', [P\StoreController::class, 'demoPay'])->nam
 Route::post('bayar/demo/{reference}', [P\StoreController::class, 'demoPaid']);
 Route::get('penawaran/{token}', [P\QuoteController::class, 'show'])->name('public.quote');
 Route::post('penawaran/{token}', [P\QuoteController::class, 'answer'])->middleware('throttle:10,1');
+Route::get('h/{slug}/{page}', [P\PageController::class, 'show'])->name('public.page');
 Route::get('booking/{slug}', [P\BookingController::class, 'index'])->name('public.booking');
 Route::get('booking/{slug}/jam', [P\BookingController::class, 'slots'])->middleware('throttle:120,1')->name('public.booking.slots');
 Route::post('booking/{slug}', [P\BookingController::class, 'store'])->middleware('throttle:10,1');
@@ -49,6 +53,17 @@ Route::get('bantuan/{slug}/tiket', [P\HelpController::class, 'ticketForm'])->nam
 Route::post('bantuan/{slug}/tiket', [P\HelpController::class, 'ticketStore'])->middleware('throttle:6,1');
 Route::get('tiket/{token}', [P\HelpController::class, 'ticket'])->name('public.ticket');
 Route::post('tiket/{token}', [P\HelpController::class, 'ticketReply'])->middleware('throttle:10,1');
+Route::get('komunitas/{slug}', [P\ForumController::class, 'index'])->name('public.forum');
+Route::post('komunitas/{slug}', [P\ForumController::class, 'store'])->middleware('throttle:6,1');
+Route::get('komunitas/{slug}/{topic}', [P\ForumController::class, 'show'])->whereNumber('topic')->name('public.forum.topic');
+Route::post('komunitas/{slug}/{topic}', [P\ForumController::class, 'reply'])->whereNumber('topic')->middleware('throttle:10,1');
+Route::post('komunitas/{slug}/{topic}/suka', [P\ForumController::class, 'like'])->whereNumber('topic')->middleware('throttle:30,1')->name('public.forum.like');
+Route::get('kelas/{slug}', [P\CourseController::class, 'index'])->name('public.courses');
+Route::get('kelas/{slug}/{course}', [P\CourseController::class, 'show'])->name('public.course');
+Route::post('kelas/{slug}/{course}', [P\CourseController::class, 'enroll'])->middleware('throttle:8,1');
+Route::get('belajar/{token}', [P\CourseController::class, 'learn'])->name('public.learn');
+Route::post('belajar/{token}', [P\CourseController::class, 'mark'])->middleware('throttle:60,1');
+Route::get('belajar/{token}/sertifikat', [P\CourseController::class, 'certificate'])->name('public.certificate');
 Route::get('nilai/{token}', [P\SurveyController::class, 'show'])->name('public.survey');
 Route::post('nilai/{token}', [P\SurveyController::class, 'store'])->middleware('throttle:10,1');
 Route::get('kalender/{workspace}/{user}/{v}.ics', [P\CalendarController::class, 'show'])->middleware(['signed', 'throttle:60,1'])->whereNumber(['workspace', 'user'])->name('public.calendar');
@@ -104,6 +119,7 @@ Route::prefix('app')->middleware(['auth', 'ws'])->group(function () {
         Route::get('/', 'index')->name('contacts.index');
         Route::post('/', 'store')->middleware('izin:contacts.edit')->name('contacts.store');
         Route::get('ekspor', 'export')->middleware('izin:contacts.export')->name('contacts.export');
+        Route::post('kartu-nama', 'card')->middleware(['izin:contacts.edit', 'throttle:20,1'])->name('contacts.card');
         Route::get('impor', 'importForm')->middleware('izin:contacts.export')->name('contacts.import');
         Route::post('impor', 'import')->middleware('izin:contacts.export');
         Route::post('massal', 'bulk')->middleware('izin:contacts.edit')->name('contacts.bulk');
@@ -165,6 +181,42 @@ Route::prefix('app')->middleware(['auth', 'ws'])->group(function () {
         Route::get('kalender.ics', 'ics')->name('tasks.ics');
     });
 
+    Route::prefix('halaman')->middleware('izin:campaigns.view')->controller(C\SitePageController::class)->group(function () {
+        Route::get('/', 'index')->name('site.index');
+        Route::middleware('izin:campaigns.send')->group(function () {
+            Route::post('/', 'store')->name('site.store');
+            Route::post('gambar', 'image')->name('site.image');
+            Route::get('{page}', 'edit')->whereNumber('page')->name('site.edit');
+            Route::put('{page}', 'update')->name('site.update');
+            Route::post('{page}/pratinjau', 'preview')->name('site.preview');
+            Route::post('{page}/salin', 'copy')->name('site.copy');
+            Route::delete('{page}', 'destroy')->name('site.destroy');
+        });
+    });
+    Route::prefix('forum')->middleware('izin:kb.edit')->controller(C\ForumController::class)->group(function () {
+        Route::get('/', 'index')->name('forum.index');
+        Route::get('{topic}', 'show')->whereNumber('topic')->name('forum.show');
+        Route::post('{topic}/balas', 'reply')->name('forum.reply');
+        Route::post('{topic}', 'act')->name('forum.act');
+    });
+    Route::prefix('kelas')->middleware('izin:commerce.edit')->controller(C\CourseController::class)->group(function () {
+        Route::get('/', 'index')->name('courses.index');
+        Route::post('/', 'store')->name('courses.store');
+        Route::get('{course}', 'edit')->whereNumber('course')->name('courses.edit');
+        Route::put('{course}', 'update')->name('courses.update');
+        Route::delete('{course}', 'destroy')->name('courses.destroy');
+        Route::post('{course}/pelajaran', 'lesson')->name('courses.lesson');
+        Route::post('{course}/urutan', 'order')->name('courses.order');
+        Route::delete('{course}/pelajaran/{lesson}', 'deleteLesson')->name('courses.lesson.delete');
+        Route::post('{course}/peserta', 'enroll')->name('courses.enroll');
+    });
+    Route::prefix('aplikasi')->middleware('izin:settings.manage')->controller(C\AppStoreController::class)->group(function () {
+        Route::get('/', 'index')->name('apps.index');
+        Route::get('{key}', 'show')->name('apps.show');
+        Route::post('{key}', 'save')->name('apps.save');
+        Route::post('{key}/aksi', 'act')->middleware('throttle:20,1')->name('apps.act');
+        Route::delete('{key}', 'destroy')->name('apps.destroy');
+    });
     Route::prefix('langganan')->middleware('izin:commerce.view')->controller(C\SubscriptionController::class)->group(function () {
         Route::get('/', 'index')->name('subscriptions.index');
         Route::post('/', 'store')->middleware('izin:commerce.edit')->name('subscriptions.store');
@@ -392,6 +444,7 @@ Route::prefix('app')->middleware(['auth', 'ws'])->group(function () {
     Route::post('ai/tindakan/{action}', [C\AiController::class, 'decide'])->middleware('izin:ai.approve')->name('ai.decide');
 
     Route::prefix('laporan')->middleware('izin:reports.view')->controller(C\ReportController::class)->group(function () {
+        Route::get('tanya', 'ask')->middleware('throttle:40,1')->name('reports.ask');
         Route::get('/', 'index')->name('reports.index');
         Route::get('kustom', 'custom')->name('reports.custom');
         Route::post('kustom', 'saveCustom')->name('reports.custom.save');

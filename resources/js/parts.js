@@ -214,3 +214,49 @@ export const impor = (targets) => ({
         this.busy = false;
     },
 });
+
+/** Isi formulir kontak dari foto kartu nama. */
+export const kartuNama = (url) => ({
+    busy: false,
+    async baca(e) {
+        const file = e.target.files[0]; if (!file) return;
+        this.busy = true; const f = new FormData(); f.append('photo', file);
+        try { const d = await api(url, 'POST', f); Object.entries(d).forEach(([k, v]) => { const x = this.$root.querySelector(`[name="${k}"]`); if (x && v) x.value = v; }); kabar('Kartu terbaca. Periksa dulu sebelum disimpan.'); } catch (err) { kabar(err.message, true); }
+        this.busy = false; e.target.value = '';
+    },
+});
+
+/** Pembuat landing page dan email. Pratinjau dirakit server supaya sama persis dengan hasil akhirnya. */
+export const pageEditor = (cfg) => ({
+    ...cfg, pilih: null, hp: false, busy: false, kotor: false, geser: null, atas: null, n: 0, tunda: null,
+    init() {
+        // Isi yang belum ada dilengkapi supaya semua kolom bisa langsung diikat.
+        this.blocks = this.blocks.map((b) => this.lengkapi(b));
+        this.$watch('blocks', () => this.berubah()); this.$watch('color', () => this.berubah()); this.$watch('meta', () => { this.kotor = true; });
+        addEventListener('beforeunload', (e) => { if (this.kotor) e.preventDefault(); });
+        this.gambar();
+    },
+    lengkapi(b) { const d = { ...(b.data || {}) }; this.defs[b.type].fields.forEach(([k, , t]) => { d[k] ??= t === 'items' || t === 'products' ? [] : ''; }); return { type: b.type, data: d, k: ++this.n }; },
+    berubah() { this.kotor = true; clearTimeout(this.tunda); this.tunda = setTimeout(() => this.gambar(), 450); },
+    kirim() { return { blocks: this.blocks.map(({ type, data }) => ({ type, data })), color: this.color }; },
+    async gambar() {
+        try {
+            const { html } = await api(this.preview, 'POST', this.kirim()); const f = this.$refs.frame; const y = f.contentWindow?.scrollY || 0;
+            f.onload = () => { const d = f.contentDocument; f.contentWindow.scrollTo(0, y); d.addEventListener('click', (e) => { e.preventDefault(); const b = e.target.closest('[data-blok]'); if (b) this.pilih = +b.dataset.blok; }, true); d.addEventListener('submit', (e) => e.preventDefault(), true); };
+            f.srcdoc = html;
+        } catch (e) { kabar(e.message, true); }
+    },
+    ringkas(b) { return String(b.data.title || b.data.label || b.data.body || b.data.url || '').slice(0, 40); },
+    tambah(t) { this.blocks.push(this.lengkapi({ type: t, data: JSON.parse(JSON.stringify(this.defs[t].data)) })); this.pilih = this.blocks.length - 1; },
+    pindah(a, b) { if (a === null || a === b) return; const [x] = this.blocks.splice(a, 1); this.blocks.splice(b, 0, x); this.geser = this.atas = null; },
+    gandakan(i) { const { type, data } = this.blocks[i]; this.blocks.splice(i + 1, 0, this.lengkapi({ type, data: JSON.parse(JSON.stringify(data)) })); this.pilih = i + 1; },
+    hapus(i) { this.pilih = null; this.blocks.splice(i, 1); },
+    async unggah(e, o, k) { const file = e.target.files[0]; if (!file) return; const f = new FormData(); f.append('file', file); try { o[k] = (await api(this.image, 'POST', f)).path; } catch (err) { kabar(err.message, true); } e.target.value = ''; },
+    async simpan() { this.busy = true; try { const r = await api(this.save, 'PUT', { ...this.kirim(), ...this.meta }); this.meta.slug = r.slug; this.url = r.url; this.$nextTick(() => { this.kotor = false; }); kabar(r.text); } catch (e) { kabar(e.message, true); } this.busy = false; },
+});
+
+export const hitungMundur = (until) => ({
+    kini: Date.now(), init() { setInterval(() => { this.kini = Date.now(); }, 1000); },
+    get lewat() { return this.kini >= new Date(until).getTime(); },
+    get sisa() { const s = Math.max(0, Math.floor((new Date(until).getTime() - this.kini) / 1000)); return [[Math.floor(s / 86400), 'hari'], [Math.floor(s / 3600) % 24, 'jam'], [Math.floor(s / 60) % 60, 'menit'], [s % 60, 'detik']]; },
+});
