@@ -111,7 +111,7 @@ Shared hosting cukup, asalkan ada PHP 8.3 dan MySQL. Tidak perlu VPS dan tidak p
 7. **Akun pertama**: buka alamat aplikasi, daftar sebagai pemilik bisnis, lalu ubah `ALLOW_REGISTRATION=false` dan jalankan `php artisan optimize` lagi.
 8. **Notifikasi di peramban** (opsional): jalankan `php artisan crm:vapid`, salin hasilnya ke `.env`, lalu `php artisan optimize`.
 
-Notifikasi seketika untuk aplikasi Android dan iOS diatur di menu Pengaturan > Operator server, lihat [pendaftaran](docs/pendaftaran-kanal.md#notifikasi-aplikasi-hp). Domain sendiri untuk situs penyewa cukup diparkir ke folder yang sama, lalu ditulis di menu Situs & email > Menu dan domain.
+Notifikasi seketika untuk aplikasi Android dan iOS diatur di menu Pengaturan > Paket dan penyewa, lihat [pendaftaran](docs/pendaftaran-kanal.md#notifikasi-aplikasi-hp). Domain sendiri untuk situs penyewa cukup diparkir ke folder yang sama, lalu ditulis di menu Situs & email > Menu dan domain.
 
 Simpan salinan `APP_KEY` di tempat aman. Semua kunci kanal dienkripsi dengan kunci itu dan tidak bisa dibuka tanpanya.
 

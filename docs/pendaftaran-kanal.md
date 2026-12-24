@@ -259,7 +259,7 @@ Yang diisi di aplikasi: URL penerima pesan keluar, Kunci tanda tangan.
 | Midtrans atau Xendit, transaksi berulang | Debit kartu otomatis untuk langganan | Persetujuan fitur kartu berulang dari penyedianya, lalu nyalakan di aplikasi | Pengaturan > Toko dan pembayaran |
 | Google Workspace, Microsoft Entra, Okta, dan sejenisnya | Masuk lewat SSO | OpenID Connect: client ID dan client secret. SAML: metadata XML dari penyedia, serta entity ID dan alamat ACS yang tampil di aplikasi | Pengaturan > Masuk dengan SSO |
 | Domain sendiri untuk situs | Situs dan blog di alamat bisnis Anda | Domain yang diparkir ke hosting aplikasi, dengan SSL | Situs & email > Menu dan domain |
-| Firebase dan Apple Push | Notifikasi seketika di aplikasi HP | Lihat bagian di bawah | Pengaturan > Operator server |
+| Firebase dan Apple Push | Notifikasi seketika di aplikasi HP | Lihat bagian di bawah | Pengaturan > Paket dan penyewa |
 | 46 aplikasi lain, seperti Accurate, Jurnal, Google Sheets, iklan formulir Meta | Kirim dan terima data otomatis | Tiap aplikasi menampilkan langkahnya sendiri | Pengaturan > Toko aplikasi |
 | Google Play Console, Apple Developer | Menerbitkan aplikasi HP | Akun developer atas nama Anda, berbayar | Di luar aplikasi, lihat README |
 | Email sistem | Lupa kata sandi dan laporan berkala | Akun SMTP, misalnya dari hosting | Berkas `.env` |
@@ -275,7 +275,7 @@ Tanpa langkah ini aplikasi tetap jalan. Android memeriksa kabar sendiri tiap sek
 1. Buat proyek di console.firebase.google.com.
 2. Tambah aplikasi Android dengan nama paket `id.vibetool.crm`, lalu unduh `google-services.json`. Untuk APK percobaan, tambah juga `id.vibetool.crm.debug`.
 3. Buka Project settings, Service accounts, lalu Generate new private key. Hasilnya satu berkas JSON.
-4. Unggah kedua berkas itu di menu Pengaturan > Operator server.
+4. Unggah kedua berkas itu di menu Pengaturan > Paket dan penyewa.
 
 **iPhone, lewat Apple (akun berbayar):**
 
