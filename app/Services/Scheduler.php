@@ -71,7 +71,7 @@ class Scheduler
 
     private static function taskReminders(): int
     {
-        $list = Task::whereNull('done_at')->whereNull('reminded_at')->whereNotNull('user_id')->whereNotNull('due_at')->where('due_at', '<=', now()->addDay())->get()
+        $list = Task::whereNull('done_at')->whereNull('reminded_at')->whereNotNull('user_id')->whereNotNull('due_at')->whereNotNull('remind_minutes')->where('due_at', '<=', now()->addDay())->get()
             ->filter(fn ($t) => $t->due_at->copy()->subMinutes($t->remind_minutes ?? 0)->isPast());
         foreach ($list as $t) {
             $t->update(['reminded_at' => now()]);

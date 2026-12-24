@@ -1,0 +1,24 @@
+<x-layout :title="$q?->number ?? 'Penawaran baru'">
+    <x-page :title="$q ? $q->number.($q->revision > 1 ? ' revisi '.$q->revision : '') : 'Penawaran baru'" :back="route('quotes.index')">
+        @if ($q)<span class="badge {{ ['accepted' => 'badge-good', 'rejected' => 'badge-bad', 'approval' => 'badge-warn'][$q->status] ?? 'badge-info' }}">{{ \App\Models\Quote::STATUSES[$q->status] }}</span>
+            <a class="btn" href="{{ $q->url() }}" target="_blank"><x-i name="external-link" /> Lihat</a>
+            @if (izin('deals.edit'))
+                @if ($q->status === 'approval' && izin('quotes.approve'))<form method="post" action="{{ route('quotes.act', $q) }}">@csrf<button class="btn btn-primary" name="type" value="approve">Setujui</button> <button class="btn" name="type" value="reject">Kembalikan</button></form>
+                @elseif ($q->status === 'accepted')@unless ($q->order_id)<form method="post" action="{{ route('quotes.act', $q) }}">@csrf<button class="btn btn-primary" name="type" value="order"><x-i name="shopping-bag" /> Buat pesanan</button></form>@else<a class="btn btn-primary" href="{{ route('orders.show', $q->order_id) }}">Lihat pesanan</a>@endunless
+                @elseif ($q->status !== 'approval')<form method="post" action="{{ route('quotes.act', $q) }}">@csrf<input type="hidden" name="chat" value="1"><button class="btn btn-primary" name="type" value="send"><x-i name="send" /> Kirim lewat chat</button></form>@endif
+                <x-menu><button type="button" class="menu-item" x-on:click="salin(@js($q->url()))"><x-i name="copy" /> Salin tautan</button>@if (in_array($q->status, ['draft', 'approved']))<form method="post" action="{{ route('quotes.act', $q) }}">@csrf<button class="menu-item" name="type" value="send"><x-i name="check" /> Tandai siap tanpa chat</button></form>@endif<form method="post" action="{{ route('quotes.act', $q) }}">@csrf<button class="menu-item" name="type" value="copy"><x-i name="copy-plus" /> Salin jadi penawaran baru</button></form>@if ($q->status !== 'accepted')<x-delete :action="route('quotes.destroy', $q)" />@endif</x-menu>
+            @endif
+        @endif
+    </x-page>
+    @if ($q?->status === 'accepted')<div class="mb-5 flex flex-wrap items-center gap-4 rounded-xl p-4 badge-good"><span>Diterima oleh <b>{{ $q->signed_name }}</b>, {{ waktu($q->accepted_at) }}</span>@if ($q->signature)<img src="{{ $q->signature }}" alt="Tanda tangan" class="h-14 rounded bg-white p-1">@endif</div>@endif
+    @if ($q && $q->views)<p class="mb-4 text-muted">Sudah dibuka pelanggan {{ $q->views }} kali, terakhir {{ lalu($q->viewed_at) }}.</p>@endif
+    <form method="post" action="{{ $q ? route('quotes.update', $q) : route('quotes.store') }}" class="max-w-4xl space-y-5" x-data="itemsEditor(@js($rows), @js($products), @js(['discount' => (float) ($q->discount ?? 0), 'tax' => (float) ($q->tax_rate ?? \App\Support\Tenant::setting('store.tax_rate', 0))]))">@csrf @if ($q) @method('PUT') @endif
+        <fieldset class="space-y-5" @disabled($q?->status === 'accepted' || ! izin('deals.edit'))>
+        <section class="card grid gap-4 p-5 sm:grid-cols-2"><x-input label="Judul" name="title" :value="$q->title ?? $deal?->title" required wrap="sm:col-span-2" /><x-select label="Pelanggan" name="contact_id" required :value="$q->contact_id ?? $deal?->contact_id" :options="$contacts" empty="Pilih kontak" /><x-input label="Berlaku sampai" name="valid_until" type="date" :value="$q?->valid_until?->format('Y-m-d') ?? now()->addDays(14)->format('Y-m-d')" /><input type="hidden" name="deal_id" value="{{ $q->deal_id ?? $deal?->id }}"><x-textarea label="Pembuka" name="intro" :value="$q?->intro" wrap="sm:col-span-2" /></section>
+        <section class="card p-5"><h2 class="mb-3 font-bold">Barang dan jasa</h2>@include('partials.items')
+            <div class="ml-auto mt-5 max-w-sm space-y-2"><p class="flex justify-between"><span>Subtotal</span><b class="tabular-nums" x-text="rp(sub)"></b></p><label class="flex items-center justify-between gap-3">Potongan (rupiah)<input class="input !w-36 text-right" type="number" min="0" step="any" name="discount" x-model.number="discount"></label><label class="flex items-center justify-between gap-3">Pajak (persen)<input class="input !w-36 text-right" type="number" min="0" max="100" step="any" name="tax_rate" x-model.number="tax"></label><p class="flex justify-between border-t pt-2 text-lg font-bold"><span>Total</span><span class="tabular-nums" x-text="rp(total)"></span></p></div>
+            @unless (izin('quotes.approve'))<p class="hint">Diskon di atas {{ angka($limit, 1) }}% perlu disetujui supervisor sebelum dikirim.</p>@endunless</section>
+        <section class="card p-5"><x-textarea label="Syarat dan ketentuan" name="terms" :value="$q?->terms ?? \App\Support\Tenant::setting('sales.quote_terms')" rows="4" /></section>
+        <button class="btn btn-primary">Simpan penawaran</button></fieldset>
+    </form>
+</x-layout>

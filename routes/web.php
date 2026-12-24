@@ -157,7 +157,7 @@ Route::prefix('app')->middleware(['auth', 'ws'])->group(function () {
         Route::get('/', 'index')->name('tasks.index');
         Route::post('/', 'store')->name('tasks.store');
         Route::put('{task}', 'update')->name('tasks.update');
-        Route::post('{task}/selesai', 'done')->name('tasks.done');
+        Route::post('{task}/selesai', 'finish')->name('tasks.done');
         Route::delete('{task}', 'destroy')->name('tasks.destroy');
         Route::get('kalender.ics', 'ics')->name('tasks.ics');
     });
