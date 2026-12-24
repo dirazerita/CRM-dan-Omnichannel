@@ -127,6 +127,7 @@ fun LayarDetailKontak(nav: NavController, id: Int) {
                         d.chats.firstOrNull()?.let { x -> OutlinedButton({ nav.navigate("chat/${x.id}") }, Modifier.weight(1f)) { Icon(Icons.Outlined.Forum, null); Text("Buka chat", Modifier.padding(start = 8.dp)) } }
                     }
                 }
+                if (d.dial != null && App.simpanan.sesi?.can?.calls == true) item { OutlinedButton({ c.startActivity(TeleponActivity.buka(c, kontak = d.id)) }, Modifier.fillMaxWidth()) { Icon(Icons.Outlined.Call, null); Text("Telepon dengan nomor kantor", Modifier.padding(start = 8.dp)) } }
                 if (d.facts.isNotEmpty()) item { Kotak("Data") { Column(Modifier.padding(16.dp, 4.dp, 16.dp, 16.dp), Arrangement.spacedBy(8.dp)) { d.facts.forEach { Row { Text(it.label, Modifier.width(110.dp), color = MaterialTheme.colorScheme.onSurfaceVariant); Text(it.value) } } } } }
                 if (d.chats.isNotEmpty()) item { Kotak("Percakapan") { d.chats.forEach { x -> ListItem({ Text(x.channel) }, Modifier.clickable { nav.navigate("chat/${x.id}") }, supportingContent = { Text(x.text.orEmpty(), maxLines = 1) }, colors = bening) } } }
                 if (d.deals.isNotEmpty()) item { Kotak("Deal") { d.deals.forEach { x -> ListItem({ Text(x.title) }, supportingContent = { Text(x.stage.orEmpty()) }, trailingContent = { Text(x.value, fontWeight = FontWeight.Bold) }, colors = bening) } } }

@@ -31,6 +31,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -44,21 +45,23 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import kotlinx.coroutines.launch
 
 val LokalKabar = staticCompositionLocalOf { SnackbarHostState() }
 
 class MainActivity : ComponentActivity() {
     private var bukaChat by mutableIntStateOf(0)
+    private var sambungan by mutableStateOf<Pair<String, String>?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        if (savedInstanceState == null) bukaChat = intent.getIntExtra("chat", 0)
+        if (savedInstanceState == null) baca(intent)
         setContent {
             Tema {
                 val kabar = remember { SnackbarHostState() }
                 CompositionLocalProvider(LokalKabar provides kabar) {
-                    if (App.simpanan.sesi == null) LayarMasuk() else Utama(bukaChat) { bukaChat = 0 }
+                    if (App.simpanan.sesi == null) LayarMasuk(sambungan) else Utama(bukaChat) { bukaChat = 0 }
                 }
             }
         }
@@ -66,7 +69,14 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        bukaChat = intent.getIntExtra("chat", 0)
+        baca(intent)
+    }
+
+    private fun baca(i: Intent) {
+        bukaChat = i.getIntExtra("chat", 0)
+        val u = i.data?.takeIf { it.scheme == "crmomni" && it.host == "sambung" } ?: return
+        // Hanya mengisi layar masuk. Orangnya tetap melihat alamat server dan menekan Masuk sendiri.
+        sambungan = Pair(u.getQueryParameter("s").orEmpty(), u.getQueryParameter("k").orEmpty())
     }
 }
 
@@ -79,6 +89,7 @@ private fun Utama(bukaChat: Int, sudahDibuka: () -> Unit) {
     val izin = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
     LaunchedEffect(Unit) {
         Pemberitahuan.mulai(c)
+        launch { runCatching { Push.daftar(c.applicationContext) } }
         if (Build.VERSION.SDK_INT >= 33) izin.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
     LaunchedEffect(bukaChat) { if (bukaChat > 0) { nav.navigate("chat/$bukaChat"); sudahDibuka() } }

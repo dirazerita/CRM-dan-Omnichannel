@@ -76,7 +76,7 @@ export const telepon = (init) => ({
         addEventListener('telepon-buka', () => { this.open = true; this.$nextTick(() => this.$refs.nomor?.focus()); });
         addEventListener('telepon-wa', (e) => this.panggilWa(e.detail));
         addEventListener('telepon-cek', () => this.muat());
-        if ((this.mode === 'browser' || init.app) && init.twilio) this.perangkat();
+        if ((this.mode === 'browser' || init.app) && init.twilio) this.siapSuara = this.perangkat();
         if (init.app) this.dariAplikasi(init.app);
         addEventListener('beforeunload', (e) => { if (this.cur && this.cur.via === 'browser') e.preventDefault(); });
     },
@@ -86,7 +86,8 @@ export const telepon = (init) => ({
         this.open = true;
         await this.muat();
         if (this.cur) return;
-        if (a.call) return this.panggil(a.call);
+        // Suara harus sudah terdaftar sebelum menelepon keluar.
+        if (a.call) { await this.siapSuara; return this.panggil(a.call); }
         if (a.wa) return this.panggilWa({ conversation_id: a.wa });
         if (!a.pick) return;
         for (let i = 0; i < 12; i++) {

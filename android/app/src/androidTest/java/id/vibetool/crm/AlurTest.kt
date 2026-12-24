@@ -7,6 +7,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -16,8 +17,14 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.percentOffset
+import androidx.compose.ui.test.swipe
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.Until
 import org.junit.Rule
 import org.junit.Test
 import java.io.File
@@ -26,7 +33,7 @@ import java.io.FileOutputStream
 /** Alur nyata di emulator terhadap server Laravel yang berjalan di mesin yang sama. */
 @OptIn(ExperimentalTestApi::class)
 class AlurTest {
-    @get:Rule(order = 0) val izin: GrantPermissionRule = GrantPermissionRule.grant(Manifest.permission.POST_NOTIFICATIONS, Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+    @get:Rule(order = 0) val izin: GrantPermissionRule = GrantPermissionRule.grant(Manifest.permission.POST_NOTIFICATIONS, Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.RECORD_AUDIO)
     @get:Rule(order = 1) val r = createAndroidComposeRule<MainActivity>()
 
     private fun tunggu(teks: String) = r.waitUntilAtLeastOneExists(hasText(teks, substring = true), 20_000)
@@ -86,10 +93,25 @@ class AlurTest {
         r.onNodeWithText("Telepon").performClick()
         tunggu("Terima telepon kantor")
         foto("8-telepon")
+        r.onNodeWithText("Buka layar telepon").performClick()
+        val hp = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+        check(hp.wait(Until.hasObject(By.textContains("Terima telepon masuk")), 40_000)) { "Layar telepon tidak termuat" }
+        foto("8b-layar-telepon")
+        hp.pressBack()
         r.onNodeWithContentDescription("Kembali").performClick()
         r.onNodeWithText("Kunjungan").performClick()
         tunggu("Rencana")
         foto("9-kunjungan")
+        if (r.onAllNodesWithText("Selesaikan kunjungan").fetchSemanticsNodes().isNotEmpty()) {
+            r.onNodeWithText("Selesaikan kunjungan").performClick()
+            r.onNodeWithTag("hasil").performTextInput("Setuju pesan 10 kg")
+            r.onNodeWithText("Minta tanda tangan pelanggan").performClick()
+            r.onNodeWithTag("penanda").performTextInput("Pak Andi")
+            r.onNodeWithTag("tanda-tangan").performScrollTo().performTouchInput { swipe(percentOffset(.1f, .7f), percentOffset(.8f, .3f), 500) }
+            foto("9b-tanda-tangan")
+            r.onNodeWithText("Selesai").performClick()
+            tunggu("Setuju pesan 10 kg")
+        }
         r.onNodeWithContentDescription("Kembali").performClick()
         r.onNodeWithText("Keluar").performClick()
         r.waitUntilAtLeastOneExists(hasTestTag("server"), 20_000)

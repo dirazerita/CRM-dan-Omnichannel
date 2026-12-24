@@ -20,6 +20,7 @@ class App : Application() {
         simpanan = Simpanan(this)
         api = Api({ simpanan.server }, { simpanan.token })
         Pemberitahuan.siapkan(this)
+        if (simpanan.token != null) Push.siapkan(this)
     }
 
     companion object {
@@ -42,6 +43,11 @@ class Simpanan(c: Context) {
     var sesi by mutableStateOf(p.getString("sesi", null)?.let { runCatching { Api.json.decodeFromString<Sesi>(it) }.getOrNull() }.takeIf { token != null })
         private set
 
+    /** Isian Firebase milik server ini, supaya notifikasi bisa diterima sejak proses dimulai. */
+    var firebase: IsianFirebase?
+        get() = p.getString("firebase", null)?.let { runCatching { Api.json.decodeFromString<IsianFirebase>(it) }.getOrNull() }
+        set(v) = p.edit().apply { if (v == null) remove("firebase") else putString("firebase", Api.json.encodeToString(IsianFirebase.serializer(), v)) }.apply()
+
     var kabarTerakhir: Int
         get() = p.getInt("kabar", 0)
         set(v) = p.edit().putInt("kabar", v).apply()
@@ -57,7 +63,7 @@ class Simpanan(c: Context) {
 
     fun keluar() {
         token = null
-        p.edit().remove("token").remove("sesi").remove("kabar").remove("chat").apply()
+        p.edit().remove("token").remove("sesi").remove("kabar").remove("chat").remove("firebase").apply()
         sesi = null
     }
 

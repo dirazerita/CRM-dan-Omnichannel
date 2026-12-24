@@ -42,3 +42,7 @@ import kotlinx.serialization.Serializable
 @Serializable data class KabarChat(val id: Int, val name: String, val text: String? = null, val unread: Int = 0)
 @Serializable data class DaftarKabar(val now: Long = 0, val last: Int = 0, val items: List<Kabar> = emptyList(), val chats: List<KabarChat> = emptyList())
 @Serializable data class Saran(val text: String = "")
+
+@Serializable data class IsianFirebase(@SerialName("project_id") val projectId: String, @SerialName("app_id") val appId: String, @SerialName("api_key") val apiKey: String, @SerialName("sender_id") val senderId: String)
+@Serializable data class IsianPush(val fcm: IsianFirebase? = null)
+@Serializable data class AlamatLayar(val url: String)

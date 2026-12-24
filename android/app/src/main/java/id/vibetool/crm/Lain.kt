@@ -134,6 +134,7 @@ fun LayarDeal(nav: NavController) {
 
 @Composable
 fun LayarTelepon(nav: NavController) {
+    val c = LocalContext.current
     val m = muat("telepon") { App.api.ambil<DaftarTelepon>("telepon") }
     val kabar = LokalKabar.current
     val scope = rememberCoroutineScope()
@@ -143,11 +144,11 @@ fun LayarTelepon(nav: NavController) {
                 item {
                     Column(Modifier.padding(16.dp), Arrangement.spacedBy(6.dp)) {
                         Text("Terima telepon kantor di HP ini", fontWeight = FontWeight.Bold)
-                        Text("Telepon masuk diteruskan ke nomor HP di profil Anda. Tekan 1 saat mengangkat.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            listOf("hp" to "Nyala", "off" to "Mati").forEach { (k, n) -> FilterChip(d.mode == k, { scope.launch { try { App.api.lakukan("telepon/mode", "mode" to k); m.diam() } catch (e: Exception) { kabar.showSnackbar(e.message ?: "Gagal") } } }, { Text(n) }) }
-                            if (d.mode == "browser") Lencana("Sekarang di browser")
+                        Text(when (d.mode) { "app" -> "Aplikasi ini berdering saat ada telepon masuk."; "hp" -> "Telepon masuk diteruskan ke nomor HP di profil Anda. Tekan 1 saat mengangkat."; "browser" -> "Sekarang berdering di browser. Pilih di bawah untuk memindahkannya."; else -> "Anda sedang tidak menerima telepon." }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
+                            listOf("app" to "Di aplikasi ini", "hp" to "Ke nomor HP", "off" to "Mati").forEach { (k, n) -> FilterChip(d.mode == k, { scope.launch { try { App.api.lakukan("telepon/mode", "mode" to k); m.diam() } catch (e: Exception) { kabar.showSnackbar(e.message ?: "Gagal") } } }, { Text(n) }) }
                         }
+                        Button({ c.startActivity(TeleponActivity.buka(c)) }, Modifier.fillMaxWidth()) { Text("Buka layar telepon") }
                     }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 }
@@ -204,7 +205,7 @@ fun LayarKunjungan(nav: NavController) {
             }
         }
     }
-    keluar?.let { v -> Tanya("Hasil kunjungan", "Tulis hasilnya", "Selesai", { keluar = null }) { val l = if (ContextCompat.checkSelfPermission(c, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) lokasi(c) else null; App.api.lakukan("kunjungan/${v.id}/keluar", "result" to it, "lat" to l?.latitude, "lng" to l?.longitude); keluar = null; m.diam() } }
+    keluar?.let { v -> SelesaikanKunjungan({ keluar = null }) { hasil, nama, gambar -> val l = if (ContextCompat.checkSelfPermission(c, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) lokasi(c) else null; App.api.lakukan("kunjungan/${v.id}/keluar", "result" to hasil, "lat" to l?.latitude, "lng" to l?.longitude, "signer_name" to nama, "signature" to gambar); keluar = null; m.diam(); kabar.showSnackbar("Kunjungan selesai") } }
 }
 
 @Composable

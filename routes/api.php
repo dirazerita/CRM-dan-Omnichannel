@@ -85,6 +85,7 @@ Route::prefix('api/v1/app')->middleware(['token', 'throttle:600,1', \Illuminate\
         Route::post('telepon/mode', 'mode');
         Route::post('telepon/panggil', 'dial');
         Route::post('telepon/layar', 'appLink');
+        Route::post('telepon/tolak/{leg}', 'decline')->whereNumber('leg');
     });
     Route::middleware('izin:deals.view')->controller(\App\Http\Controllers\VisitController::class)->group(function () {
         Route::post('kunjungan/masuk', 'checkIn');
