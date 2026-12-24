@@ -132,3 +132,11 @@ if (! function_exists('izin')) {
         return (bool) auth()->user()?->hasPermission($permission);
     }
 }
+
+if (! function_exists('tv')) {
+    /** Tulisan variabel template, misalnya {{nama}}, untuk dipakai di atribut komponen Blade. */
+    function tv(string $nama): string
+    {
+        return '{'.'{'.$nama.'}'.'}';
+    }
+}

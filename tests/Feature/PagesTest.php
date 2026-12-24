@@ -73,7 +73,7 @@ class PagesTest extends TestCase
                     continue;
                 }
                 if ($res->getStatusCode() === 200 && str_contains((string) $res->headers->get('Content-Type'), 'html')) {
-                    if (! str_contains($res->getContent(), self::BRAND)) {
+                    if (! str_contains($res->getContent(), self::BRAND) || str_contains($res->getContent(), '<?php') || str_contains($res->getContent(), '&lt;?php')) {
                         $bad[] = $u.' => tanpa merek';
                     }
                 }
@@ -97,7 +97,7 @@ class PagesTest extends TestCase
         }
         foreach ($urls as $u) {
             Tenant::set(null);
-            $this->get('/'.$u)->assertOk()->assertSee(self::BRAND, false);
+            $this->get('/'.$u)->assertOk()->assertSee(self::BRAND, false)->assertDontSee('<?php');
         }
     }
 
