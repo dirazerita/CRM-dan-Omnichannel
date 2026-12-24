@@ -89,6 +89,9 @@ class AuthController extends Controller
         abort_unless(config('omni.registration') || ! User::exists(), 404);
         $d = $r->validate(['name' => 'required|string|max:100', 'business' => 'required|string|max:100', 'email' => 'required|email|max:190|unique:users', 'password' => ['required', 'confirmed', Rule::min(8)->letters()->numbers()]]);
         $u = User::create(['name' => $d['name'], 'email' => mb_strtolower($d['email']), 'password' => $d['password']]);
+        if (User::count() === 1) {
+            $u->forceFill(['is_operator' => true])->save();
+        }
         Setup::workspace($d['business'], $u);
 
         return $this->enter($r, $u->fresh(), false);

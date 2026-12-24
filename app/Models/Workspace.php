@@ -8,7 +8,7 @@ class Workspace extends Model
 {
     protected $guarded = [];
 
-    protected $casts = ['settings' => 'array', 'secrets' => 'encrypted:array', 'is_demo' => 'boolean'];
+    protected $casts = ['settings' => 'array', 'secrets' => 'encrypted:array', 'is_demo' => 'boolean', 'plan_until' => 'date'];
 
     protected $hidden = ['secrets'];
 

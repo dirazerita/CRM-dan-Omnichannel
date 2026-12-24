@@ -140,3 +140,10 @@ if (! function_exists('tv')) {
         return '{'.'{'.$nama.'}'.'}';
     }
 }
+
+if (! function_exists('jarak')) {
+    function jarak(int|float|null $m): string
+    {
+        return $m === null ? '-' : ($m < 1000 ? angka($m).' m' : angka($m / 1000, 1).' km');
+    }
+}

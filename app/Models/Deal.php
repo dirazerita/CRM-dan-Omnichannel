@@ -52,6 +52,11 @@ class Deal extends Model
         return $this->hasMany(DealItem::class);
     }
 
+    public function splits()
+    {
+        return $this->hasMany(DealSplit::class);
+    }
+
     public function history()
     {
         return $this->hasMany(DealStageHistory::class);

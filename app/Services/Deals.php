@@ -61,11 +61,32 @@ class Deals
         EventBus::fire($won ? 'deal.won' : 'deal.lost', ['deal' => $deal]);
     }
 
-    /** Peluang menang sederhana: peluang tahap, dikurangi bila lama diam, ditambah bila sering berinteraksi. */
+    /** Bagi nilai deal ke orang yang berhak. Tanpa pembagian, semuanya milik pemilik deal. @return array<int,float> user_id => porsi 0 sampai 1 */
+    public static function shares(Deal $deal): array
+    {
+        $s = $deal->splits;
+
+        return $s->isNotEmpty() ? $s->mapWithKeys(fn ($x) => [$x->user_id => $x->percent / 100])->all() : ($deal->owner_id ? [$deal->owner_id => 1.0] : []);
+    }
+
+    public static function split(Deal $deal, array $rows): void
+    {
+        $rows = collect($rows)->filter(fn ($x) => ! empty($x['user_id']) && (float) ($x['percent'] ?? 0) > 0)->unique('user_id');
+        if ($rows->isNotEmpty() && abs($rows->sum(fn ($x) => (float) $x['percent']) - 100) > 0.01) {
+            throw ValidationException::withMessages(['splits' => 'Jumlah pembagian harus 100 persen. Sekarang '.angka($rows->sum(fn ($x) => (float) $x['percent']), 1).' persen.']);
+        }
+        $deal->splits()->delete();
+        $deal->splits()->createMany($rows->map(fn ($x) => ['workspace_id' => $deal->workspace_id, 'user_id' => $x['user_id'], 'percent' => $x['percent']])->values()->all());
+    }
+
+    /** Peluang menang: dari riwayat bila sudah cukup, kalau belum dari peluang tahap dan aktivitasnya. */
     public static function winChance(Deal $deal): int
     {
         if ($deal->status !== 'open') {
             return $deal->status === 'won' ? 100 : 0;
+        }
+        if (($c = WinModel::explain($deal)['chance']) !== null) {
+            return $c;
         }
         $p = $deal->stage?->probability ?? 10;
         if ($deal->isRotting()) {

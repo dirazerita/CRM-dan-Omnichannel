@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
 
 class ReportController extends Controller
 {
-    public const TABS = ['inbox' => 'Percakapan', 'tim' => 'Tim', 'penjualan' => 'Penjualan', 'toko' => 'Toko', 'ai' => 'AI', 'iklan' => 'Iklan'];
+    public const TABS = ['inbox' => 'Percakapan', 'tim' => 'Tim', 'penjualan' => 'Penjualan', 'komisi' => 'Komisi', 'toko' => 'Toko', 'ai' => 'AI', 'iklan' => 'Iklan'];
 
     public const RANGES = ['today' => 'Hari ini', '7d' => '7 hari', '30d' => '30 hari', '90d' => '90 hari', 'month' => 'Bulan ini', 'custom' => 'Pilih tanggal'];
 
@@ -37,6 +37,7 @@ class ReportController extends Controller
         [$a, $b] = $this->range($r);
         $data = match ($tab) {
             'inbox' => ['x' => Reports::inbox($a, $b, $r->integer('kanal') ?: null), 'channels' => Channel::pluck('name', 'id')], 'tim' => ['x' => Reports::agents($a, $b), 'targets' => $this->targets()],
+            'komisi' => ['x' => Reports::commission($a, $b)],
             'penjualan' => ['x' => Reports::sales($a, $b, $r->integer('pipeline') ?: null), 'pipelines' => Pipeline::pluck('name', 'id')], 'toko' => ['x' => Reports::commerce($a, $b)], 'ai' => ['x' => Reports::ai($a, $b)], 'iklan' => ['x' => Reports::ads($a, $b)],
         };
 
@@ -50,10 +51,11 @@ class ReportController extends Controller
 
         return Target::with('user')->where('period', now(tz())->format('Y-m'))->get()->map(function ($t) use ($from) {
             $who = $t->user_id ? [$t->user_id] : ($t->team_id ? $t->team?->users()->pluck('users.id')->all() ?? [] : null);
-            $deal = fn () => Deal::where('status', 'won')->where('closed_at', '>=', $from)->when($who !== null, fn ($q) => $q->whereIn('owner_id', $who));
+            $deal = fn () => Deal::where('status', 'won')->where('closed_at', '>=', $from)->with('splits')->when($who !== null, fn ($q) => $q->where(fn ($w) => $w->whereIn('owner_id', $who)->orWhereHas('splits', fn ($s) => $s->whereIn('user_id', $who))))->get();
+            $credit = fn ($x) => $who === null ? 1.0 : array_sum(array_intersect_key(\App\Services\Deals::shares($x), array_flip($who)));
             $order = fn () => Order::where('payment_status', 'paid')->where('paid_at', '>=', $from)->when($who !== null, fn ($q) => $q->whereIn('user_id', $who));
             $now = match ($t->metric) {
-                'won_count' => $deal()->count(), 'order_value' => $order()->sum('total'), default => $deal()->sum('value'),
+                'won_count' => $deal()->filter(fn ($x) => $credit($x) > 0)->count(), 'order_value' => $order()->sum('total'), default => $deal()->sum(fn ($x) => $x->value * $credit($x)),
             };
 
             return ['t' => $t, 'now' => (float) $now, 'pct' => $t->value > 0 ? min(999, (int) round(100 * $now / $t->value)) : 0];
@@ -112,6 +114,7 @@ class ReportController extends Controller
             'pesanan' => [['Nomor', 'Pelanggan', 'Status', 'Pembayaran', 'Asal', 'Subtotal', 'Potongan', 'Ongkir', 'Pajak', 'Total', 'Kurir', 'Resi', 'Dibuat', 'Dibayar'], Order::with('contact')->whereBetween('created_at', [$a, $b])->lazyById(300)->map(fn ($o) => [$o->number, $o->contact?->name, $o->status, $o->payment_status, $o->source, $o->subtotal, $o->discount, $o->shipping_cost, $o->tax, $o->total, $o->courier, $o->awb, $t($o->created_at), $t($o->paid_at)])],
             'tiket' => [['Nomor', 'Judul', 'Pelanggan', 'Kategori', 'Prioritas', 'Status', 'Petugas', 'Dibuat', 'Selesai', 'Menit kerja'], Ticket::with('contact', 'assignee')->whereBetween('created_at', [$a, $b])->lazyById(300)->map(fn ($x) => [$x->number, $x->subject, $x->contact?->name, $x->category, $x->priority, $x->status, $x->assignee?->name, $t($x->created_at), $t($x->resolved_at), $x->minutes_spent])],
             'tim' => [['Nama', 'Pesan dikirim', 'Percakapan', 'Selesai', 'Respons pertama (detik)', 'Lewat SLA', 'CSAT', 'Mutu', 'Deal menang', 'Nilai menang'], Reports::agents($a, $b)->map(fn ($x) => [$x['user']->name, $x['messages'], $x['conversations'], $x['resolved'], $x['first'] ? round($x['first']) : '', $x['breached'], $x['csat'], $x['qa'], $x['won_count'], $x['won']])],
+            'komisi' => [['Nama', 'Deal', 'Tanggal', 'Nilai deal', 'Porsi (persen)', 'Kredit', 'Komisi (persen)', 'Komisi'], collect(Reports::commission($a, $b))->flatMap(fn ($x) => array_map(fn ($d) => [$x['user']->name, $d['title'], $t($d['at']), $d['value'], $d['share'] * 100, $d['credit'], $d['rate'], $d['commission']], $x['rows']))],
             default => abort(404),
         };
 

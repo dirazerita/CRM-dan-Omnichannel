@@ -33,7 +33,7 @@ class Campaigns
         return match ($ch?->type) {
             null => $q->whereRaw('1=0'),
             'whatsapp', 'fonnte', 'wablas', 'twilio', 'zenziva' => $q->whereNotNull('phone'),
-            'email' => $q->whereNotNull('email'),
+            'email', 'microsoft365' => $q->whereNotNull('email'),
             default => $q->whereHas('identities', fn ($i) => $i->where('channel_id', $ch->id)),
         };
     }
@@ -56,6 +56,11 @@ class Campaigns
     public static function launch(Campaign $c): int
     {
         $n = 0;
+        if ($why = \App\Support\Quota::block('broadcast', self::reachable(self::audience($c), $c->channel)->count())) {
+            $c->update(['status' => 'draft', 'scheduled_at' => null]);
+            Notifier::managers('Broadcast '.$c->name.' tidak dikirim', $why, route('campaigns.show', $c));
+            throw \Illuminate\Validation\ValidationException::withMessages(['campaign' => $why]);
+        }
         self::reachable(self::audience($c), $c->channel)->select('contacts.id')->chunkById(500, function ($rows) use ($c, &$n) {
             $now = now();
             CampaignRecipient::insertOrIgnore($rows->map(fn ($r) => ['campaign_id' => $c->id, 'contact_id' => $r->id, 'variant' => $c->split_b > 0 && random_int(1, 100) <= $c->split_b ? 'B' : 'A', 'click_code' => Str::random(12), 'created_at' => $now, 'updated_at' => $now])->all());
@@ -70,7 +75,11 @@ class Campaigns
     public static function run(): int
     {
         foreach (Campaign::where('status', 'scheduled')->where('scheduled_at', '<=', now())->get() as $c) {
-            self::launch($c);
+            try {
+                self::launch($c);
+            } catch (\Illuminate\Validation\ValidationException) {
+                // Pengelola sudah diberi tahu alasannya.
+            }
         }
         $n = 0;
         foreach (Campaign::where('status', 'sending')->with('channel', 'template', 'fallbackChannel')->get() as $c) {

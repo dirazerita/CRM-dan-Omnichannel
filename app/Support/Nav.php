@@ -26,7 +26,7 @@ class Nav
             ['route' => 'calls.index', 'label' => 'Telepon', 'icon' => 'phone', 'match' => 'calls.*|phone.*', 'can' => 'calls.use'],
         ],
         'Toko' => [
-            ['route' => 'orders.index', 'label' => 'Pesanan', 'icon' => 'shopping-bag', 'match' => 'orders.*', 'can' => 'commerce.view'],
+            ['route' => 'orders.index', 'label' => 'Pesanan', 'icon' => 'shopping-bag', 'match' => 'orders.*|subscriptions.*', 'can' => 'commerce.view'],
             ['route' => 'products.index', 'label' => 'Produk', 'icon' => 'package', 'match' => 'products.*|stock.*|market.*', 'can' => 'commerce.view'],
             ['route' => 'bookings.index', 'label' => 'Booking', 'icon' => 'calendar-clock', 'match' => 'bookings.*', 'can' => 'commerce.view'],
             ['route' => 'loyalty.index', 'label' => 'Loyalti', 'icon' => 'gift', 'match' => 'loyalty.*', 'can' => 'commerce.view'],
@@ -41,7 +41,7 @@ class Nav
         'Bisnis' => [
             ['route' => 'reports.index', 'label' => 'Laporan', 'icon' => 'chart-column', 'match' => 'reports.*', 'can' => 'reports.view'],
             ['route' => 'channels.index', 'label' => 'Kanal chat', 'icon' => 'plug', 'match' => 'channels.*', 'can' => 'settings.manage'],
-            ['route' => 'settings.index', 'label' => 'Pengaturan', 'icon' => 'settings', 'match' => 'settings.*|kelola.*|team.*|integrations.*|audit.*', 'can' => null],
+            ['route' => 'settings.index', 'label' => 'Pengaturan', 'icon' => 'settings', 'match' => 'settings.*|kelola.*|team.*|integrations.*|audit.*|operator.*', 'can' => null],
         ],
     ];
 

@@ -17,7 +17,7 @@ use Illuminate\Validation\ValidationException;
 
 class Orders
 {
-    public const SOURCES = ['manual' => 'Dicatat tim', 'chat' => 'Chat', 'toko' => 'Toko', 'whatsapp' => 'Katalog WhatsApp', 'penawaran' => 'Penawaran', 'api' => 'API', 'otomasi' => 'Otomasi', 'impor' => 'Impor', 'marketplace' => 'Marketplace'];
+    public const SOURCES = ['manual' => 'Dicatat tim', 'chat' => 'Chat', 'toko' => 'Toko', 'whatsapp' => 'Katalog WhatsApp', 'penawaran' => 'Penawaran', 'api' => 'API', 'otomasi' => 'Otomasi', 'impor' => 'Impor', 'marketplace' => 'Marketplace', 'langganan' => 'Langganan'];
 
     /**
      * @param  list<array{product_id?:?int,name?:string,qty:float|int,price?:float}>  $items
@@ -67,7 +67,7 @@ class Orders
             $o = Order::create([
                 'number' => self::number(), 'token' => Str::random(32), 'contact_id' => $contact?->id, 'user_id' => auth()->id(), 'subtotal' => $sub, 'discount' => $disc, 'shipping_cost' => $ship, 'tax' => $tax,
                 'total' => $sub - $disc + $ship + $tax, 'voucher_code' => $code, 'points_used' => $points, 'warehouse_id' => $data['warehouse_id'] ?? Stock::pick($goods, $data['ship_city'] ?? null)?->id,
-            ] + array_intersect_key($data, array_flip(['conversation_id', 'deal_id', 'source', 'ship_name', 'ship_phone', 'ship_address', 'ship_city', 'courier', 'courier_service', 'note', 'awb', 'channel_id', 'external_id', 'external_status'])));
+            ] + array_intersect_key($data, array_flip(['conversation_id', 'deal_id', 'source', 'ship_name', 'ship_phone', 'ship_address', 'ship_city', 'courier', 'courier_service', 'note', 'awb', 'channel_id', 'external_id', 'external_status', 'subscription_id'])));
             $o->items()->createMany($rows);
             Stock::sell($o, ($data['source'] ?? '') === 'marketplace' ? 'marketplace' : 'sale');
             if ($points) {
@@ -151,6 +151,9 @@ class Orders
         if ($o->deal && $o->deal->status === 'open') {
             Deals::close($o->deal, true);
         }
+        if ($o->subscription_id) {
+            Subscriptions::paid($o);
+        }
         self::notify($o, 'paid');
         EventBus::fire('order.paid', ['order' => $o, 'conversation' => $o->conversation]);
     }
@@ -181,7 +184,7 @@ class Orders
     {
         $remind = (int) Tenant::setting('store.remind_hours', 0);
         $cancel = (int) Tenant::setting('store.cancel_hours', 0);
-        $open = fn () => Order::where('status', 'new')->where('payment_status', 'unpaid')->whereIn('source', ['chat', 'toko', 'whatsapp', 'manual', 'penawaran']);
+        $open = fn () => Order::where('status', 'new')->where('payment_status', 'unpaid')->whereIn('source', ['chat', 'toko', 'whatsapp', 'manual', 'penawaran', 'langganan']);
         $n = 0;
         if ($cancel) {
             foreach ($open()->where('created_at', '<', now()->subHours($cancel))->with('items.product', 'contact', 'conversation')->limit(100)->get() as $o) {

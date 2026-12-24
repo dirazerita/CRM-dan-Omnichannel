@@ -38,7 +38,7 @@ class DemoSeeder extends Seeder
         }
         mt_srand(7);
         foreach (['owner' => 'Harum Prasetyo', 'supervisor' => 'Dian Lestari', 'cs' => 'Raka Mahendra', 'cs2' => 'Nadia Putri', 'sales' => 'Bagus Santoso'] as $k => $n) {
-            $this->u[$k] = Models\User::create(['name' => $n, 'email' => $k.'@demo.test', 'password' => 'demo12345', 'job_title' => ['owner' => 'Pemilik', 'supervisor' => 'Supervisor CS', 'cs' => 'Agen CS', 'cs2' => 'Agen CS', 'sales' => 'Sales'][$k]]);
+            $this->u[$k] = Models\User::create(['name' => $n, 'email' => $k.'@demo.test', 'password' => 'demo12345', 'job_title' => ['owner' => 'Pemilik', 'supervisor' => 'Supervisor CS', 'cs' => 'Agen CS', 'cs2' => 'Agen CS', 'sales' => 'Sales'][$k], 'is_operator' => $k === 'owner']);
         }
         $now = Carbon::now();
         Carbon::setTestNow($now->copy()->subDays(40));
@@ -409,6 +409,28 @@ class DemoSeeder extends Seeder
                 \App\Services\Stock::transfer($p, null, $a->id, $b->id, intdiv($p->stock, 3));
             }
         }
+        foreach ([['Kopi kantor bulanan', 'month', 1, [['Gayo Arabika 250 g', 6, 85000]], -40], ['Sewa mesin kopi', 'month', 1, [['Sewa mesin espresso', 1, 1250000]], -12], ['Isi ulang mingguan', 'week', 2, [['Robusta Temanggung 1 kg', 2, 135000]], 5]] as $i => [$n, $u, $e, $it, $day]) {
+            $items = array_map(fn ($x) => ['product_id' => null, 'name' => $x[0], 'qty' => $x[1], 'price' => $x[2]], $it);
+            $start = now(tz())->addDays($day);
+            $l = Models\Subscription::create(['contact_id' => Models\Contact::where('is_group', false)->orderBy('id')->skip($i + 2)->value('id'), 'name' => $n, 'items' => $items, 'amount' => \App\Services\Subscriptions::total($items), 'unit' => $u, 'every' => $e, 'starts_on' => $start->toDateString(), 'next_on' => $start->toDateString()]);
+            $k = 0;
+            while (\App\Services\Subscriptions::dateOf($l, $k)->lte(now(tz())->startOfDay())) {
+                $o = \App\Services\Orders::create($l->contact, $items, ['trusted' => true, 'loose' => true, 'source' => 'langganan', 'subscription_id' => $l->id]);
+                $k === 0 && \App\Services\Orders::markPaid($o);
+                $k++;
+            }
+            $l->update(['cycles' => $k, 'next_on' => \App\Services\Subscriptions::dateOf($l, $k)]);
+        }
+        foreach ([['Paket Rintis', 99000, ['members' => 3, 'channels' => 2, 'contacts' => 1000, 'broadcast' => 1000]], ['Paket Tumbuh', 299000, ['members' => 10, 'channels' => 6, 'contacts' => 10000, 'broadcast' => 20000]], ['Paket Besar', 899000, ['members' => null, 'channels' => null, 'contacts' => null, 'broadcast' => null]]] as [$n, $p, $lim]) {
+            Models\Plan::firstOrCreate(['name' => $n], ['price' => $p, 'limits' => $lim]);
+        }
+        foreach (Models\Visit::whereNull('checked_in_at')->with('contact')->get() as $i => $v) {
+            $v->contact?->update(['lat' => -6.9147 + ($i % 3 - 1) * 0.021, 'lng' => 107.6098 + ($i * 7 % 5 - 2) * 0.017]);
+        }
+        if ($d = Models\Deal::where('status', 'won')->latest('closed_at')->first()) {
+            \App\Services\Deals::split($d, [['user_id' => $d->owner_id, 'percent' => 70], ['user_id' => $this->u['supervisor']->id === $d->owner_id ? $this->u['cs']->id : $this->u['supervisor']->id, 'percent' => 30]]);
+        }
+        \App\Support\Tenant::get()->putSettings(['sales.commission_rate' => 2]);
         $f = Models\WaForm::create(['channel_id' => $this->ch['whatsapp']->id, 'name' => 'Pesan kopi kantor', 'category' => 'LEAD_GENERATION', 'title' => 'Kopi untuk kantor', 'intro' => 'Kami siapkan penawaran sesuai kebutuhan kantor Anda.', 'body' => 'Halo {{nama_depan}}, isi kebutuhan kantor Anda di sini ya.', 'cta' => 'Isi kebutuhan', 'done_text' => 'Terima kasih {{nama_depan}}, tim kami segera mengirim penawaran.', 'settings' => ['tag' => 'Kantor'], 'fields' => [
             ['key' => 'nama', 'label' => 'Nama Anda', 'type' => 'text', 'required' => true, 'page' => 1, 'save_to' => 'nama', 'options' => ''], ['key' => 'kota', 'label' => 'Kota', 'type' => 'text', 'required' => true, 'page' => 1, 'save_to' => 'kota', 'options' => ''],
             ['key' => 'karyawan', 'label' => 'Jumlah karyawan', 'type' => 'select', 'required' => true, 'page' => 2, 'save_to' => null, 'options' => 'Kurang dari 20, 20 sampai 50, Lebih dari 50'], ['key' => 'mulai', 'label' => 'Mulai kapan', 'type' => 'date', 'required' => false, 'page' => 2, 'save_to' => null, 'options' => '']]]);

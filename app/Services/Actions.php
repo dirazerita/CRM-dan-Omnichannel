@@ -276,7 +276,7 @@ class Actions
             return \App\Models\Channel::whereIn('type', ['whatsapp', 'fonnte', 'wablas'])->where('is_active', true)->orderBy('id')->first();
         }
 
-        return $contact->email ? \App\Models\Channel::where('type', 'email')->where('is_active', true)->first() : null;
+        return $contact->email ? \App\Models\Channel::whereIn('type', ['email', 'microsoft365'])->where('is_active', true)->first() : null;
     }
 
 }

@@ -70,7 +70,7 @@ class DashboardController extends Controller
             $stats['deals'] = ['open' => $deals()->sum('value'), 'n' => $deals()->count(), 'won' => Deal::where('status', 'won')->whereBetween('closed_at', [$a, $b])->when(! izin('deals.all'), fn ($q) => $q->where('owner_id', $u->id))->sum('value')];
         }
         $target = Target::where('user_id', $u->id)->where('period', now(tz())->format('Y-m'))->where('metric', 'won_value')->first();
-        $won = $target ? Deal::where('owner_id', $u->id)->where('status', 'won')->where('closed_at', '>=', now(tz())->startOfMonth()->utc())->sum('value') : 0;
+        $won = $target ? Deal::where('status', 'won')->where('closed_at', '>=', now(tz())->startOfMonth()->utc())->where(fn ($q) => $q->where('owner_id', $u->id)->orWhereHas('splits', fn ($s) => $s->where('user_id', $u->id)))->with('splits')->get()->sum(fn ($d) => $d->value * (\App\Services\Deals::shares($d)[$u->id] ?? 0)) : 0;
 
         return view('app.dashboard', [
             'todo' => $todo, 'chats' => $chats, 'stats' => $stats, 'target' => $target, 'won' => $won,

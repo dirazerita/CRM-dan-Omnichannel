@@ -110,6 +110,8 @@ export const signature = () => ({
         const c = this.$refs.pad, x = c.getContext('2d');
         const fit = () => { const r = c.getBoundingClientRect(); c.width = r.width * 2; c.height = r.height * 2; x.scale(2, 2); x.lineWidth = 2; x.lineCap = 'round'; x.strokeStyle = '#13201b'; this.data = ''; };
         fit();
+        // Kotak yang tadinya tersembunyi baru punya ukuran setelah dibuka.
+        addEventListener('ttd', () => setTimeout(fit, 30));
         const at = (e) => { const r = c.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
         c.addEventListener('pointerdown', (e) => { this.drawing = true; c.setPointerCapture(e.pointerId); x.beginPath(); x.moveTo(...at(e)); });
         c.addEventListener('pointermove', (e) => { if (!this.drawing) return; x.lineTo(...at(e)); x.stroke(); });
@@ -139,7 +141,8 @@ export const campaign = (cfg) => ({
 
 /** Check-in kunjungan dengan GPS, tetap tersimpan saat tidak ada sinyal. */
 export const kunjungan = (cfg) => ({
-    busy: false, antre: JSON.parse(localStorage.antreKunjungan || '[]'), contact_id: '', purpose: '',
+    busy: false, antre: JSON.parse(localStorage.antreKunjungan || '[]'), contact_id: '', purpose: '', rute: null,
+    async urutkan() { this.busy = true; try { const l = await this.lokasi(); this.rute = await api(`${cfg.route}?lat=${l.lat}&lng=${l.lng}`); if (!this.rute.stops.length) kabar('Belum ada pelanggan terjadwal yang punya titik peta', true); } catch (e) { kabar(e.message, true); } this.busy = false; },
     init() { addEventListener('online', () => this.kirimAntre()); if (navigator.onLine) this.kirimAntre(); },
     lokasi() { return new Promise((ok, no) => navigator.geolocation ? navigator.geolocation.getCurrentPosition((p) => ok({ lat: p.coords.latitude, lng: p.coords.longitude, accuracy: Math.round(p.coords.accuracy) }), () => no(new Error('Lokasi tidak bisa dibaca. Izinkan akses lokasi di browser.')), { enableHighAccuracy: true, timeout: 15000 }) : no(new Error('Perangkat ini tidak punya GPS.'))); },
     async masuk(planned = null) {
@@ -148,7 +151,7 @@ export const kunjungan = (cfg) => ({
             const l = await this.lokasi();
             const d = { ...l, visit_id: planned, contact_id: this.contact_id || null, purpose: this.purpose, at: new Date().toISOString(), client_uuid: crypto.randomUUID() };
             if (!navigator.onLine) { this.antre.push(d); localStorage.antreKunjungan = JSON.stringify(this.antre); kabar('Tidak ada sinyal. Check-in disimpan dan dikirim nanti.'); }
-            else { await api(cfg.in, 'POST', d); location.reload(); }
+            else { const r = await api(cfg.in, 'POST', d); kabar(r.text); setTimeout(() => location.reload(), 900); }
         } catch (e) { kabar(e.message, true); }
         this.busy = false;
     },

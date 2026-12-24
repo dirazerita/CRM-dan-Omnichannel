@@ -46,6 +46,7 @@ class TeamController extends Controller
     {
         $d = $r->validate(['name' => 'required|string|max:100', 'email' => 'required|email|max:190', 'phone' => 'nullable|string|max:30', 'role_id' => ['required', 'integer']]);
         $role = $this->role((int) $d['role_id']);
+        \App\Support\Quota::check('members');
         $ws = Tenant::get();
         $email = mb_strtolower($d['email']);
         $u = User::where('email', $email)->first();

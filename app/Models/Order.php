@@ -50,6 +50,11 @@ class Order extends Model
         return $this->belongsTo(Channel::class);
     }
 
+    public function subscription()
+    {
+        return $this->belongsTo(Subscription::class);
+    }
+
     public function user()
     {
         return $this->belongsTo(User::class);

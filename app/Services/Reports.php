@@ -131,6 +131,24 @@ class Reports
         ];
     }
 
+    /** Komisi per orang dari deal menang, memakai pembagian kredit. */
+    public static function commission(Carbon $a, Carbon $b): array
+    {
+        $rates = \App\Models\Target::whereNotNull('user_id')->where('commission_rate', '>', 0)->where('metric', 'won_value')->get()->keyBy(fn ($t) => $t->user_id.'|'.$t->period);
+        $base = (float) Tenant::setting('sales.commission_rate', 0);
+        $out = [];
+        foreach (Deal::where('status', 'won')->whereBetween('closed_at', [$a, $b])->with('splits')->orderBy('closed_at')->get() as $d) {
+            foreach (Deals::shares($d) as $u => $share) {
+                $rate = (float) ($rates[$u.'|'.$d->closed_at->copy()->timezone(tz())->format('Y-m')]->commission_rate ?? $base);
+                $credit = $d->value * $share;
+                $out[$u][] = ['id' => $d->id, 'title' => $d->title, 'at' => $d->closed_at, 'value' => $d->value, 'share' => $share, 'credit' => $credit, 'rate' => $rate, 'commission' => round($credit * $rate / 100)];
+            }
+        }
+        $people = User::whereIn('id', array_keys($out))->get()->keyBy('id');
+
+        return collect($out)->filter(fn ($x, $u) => isset($people[$u]))->map(fn ($x, $u) => ['user' => $people[$u], 'rows' => $x, 'credit' => array_sum(array_column($x, 'credit')), 'commission' => array_sum(array_column($x, 'commission'))])->sortByDesc('commission')->values()->all();
+    }
+
     public static function commerce(Carbon $a, Carbon $b): array
     {
         $paid = Order::whereBetween('paid_at', [$a, $b])->where('payment_status', 'paid')->with('items')->get();

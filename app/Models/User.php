@@ -17,7 +17,7 @@ class User extends Authenticatable
 
     protected $casts = [
         'email_verified_at' => 'datetime', 'password' => 'hashed', 'two_factor_secret' => 'encrypted',
-        'two_factor_enabled_at' => 'datetime', 'preferences' => 'array', 'last_seen_at' => 'datetime',
+        'two_factor_enabled_at' => 'datetime', 'preferences' => 'array', 'is_operator' => 'boolean', 'last_seen_at' => 'datetime',
     ];
 
     private array $membershipCache = [];

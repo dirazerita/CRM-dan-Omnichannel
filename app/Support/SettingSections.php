@@ -34,6 +34,8 @@ class SettingSections
             ]],
             'sales' => ['title' => 'Penjualan', 'icon' => 'handshake', 'sub' => 'Alasan kalah, batas diskon, dan syarat penawaran', 'fields' => [
                 ['sales.lost_reasons', 'Alasan deal kalah', 'textarea', $area, ['default' => "Harga terlalu tinggi\nPilih pesaing\nTidak ada kabar\nBelum butuh\nStok kosong", 'hint' => 'Satu per baris']], ['sales.quote_discount_limit', 'Diskon penawaran tanpa persetujuan, paling banyak (persen)', 'number', 'required|numeric|between:0,100', ['default' => 10]], ['sales.quote_terms', 'Syarat bawaan penawaran', 'textarea', $area],
+                ['sales.visit_radius', 'Jarak wajar check-in dari titik pelanggan (meter)', 'number', 'required|integer|between:0,20000', ['default' => 200, 'hint' => 'Check-in di luar jarak ini ditandai. Isi 0 untuk mematikan.']], ['sales.visit_strict', 'Tolak check-in di luar jarak itu', 'check', $on],
+                ['sales.commission_rate', 'Komisi bawaan dari deal menang (persen)', 'number', 'nullable|numeric|between:0,100', ['default' => 0, 'hint' => 'Dipakai bila orang itu tidak punya persentase sendiri di Target penjualan.']],
                 ['sales.repeat', 'Buat tugas otomatis saat pelanggan waktunya belanja lagi', 'check', $on],
             ]],
             'tickets' => ['title' => 'Tiket', 'icon' => 'ticket', 'sub' => 'Kategori keluhan', 'fields' => [['tickets.categories', 'Kategori tiket', 'textarea', $area, ['default' => "Keluhan\nPertanyaan\nPengembalian\nTeknis\nPembayaran", 'hint' => 'Satu per baris']]]],

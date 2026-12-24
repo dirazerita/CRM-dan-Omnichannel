@@ -141,6 +141,8 @@ Route::prefix('app')->middleware(['auth', 'ws'])->group(function () {
         Route::post('{deal}/pindah', 'move')->middleware('izin:deals.edit')->name('deals.move');
         Route::post('{deal}/tutup', 'close')->middleware('izin:deals.edit')->name('deals.close');
         Route::post('{deal}/barang', 'items')->middleware('izin:deals.edit')->name('deals.items');
+        Route::post('{deal}/kredit', 'splits')->middleware('izin:deals.edit')->name('deals.splits');
+        Route::post('{deal}/kredit', 'splits')->middleware('izin:deals.edit')->name('deals.splits');
         Route::delete('{deal}', 'destroy')->middleware('izin:deals.edit')->name('deals.destroy');
     });
 
@@ -163,9 +165,22 @@ Route::prefix('app')->middleware(['auth', 'ws'])->group(function () {
         Route::get('kalender.ics', 'ics')->name('tasks.ics');
     });
 
+    Route::prefix('langganan')->middleware('izin:commerce.view')->controller(C\SubscriptionController::class)->group(function () {
+        Route::get('/', 'index')->name('subscriptions.index');
+        Route::post('/', 'store')->middleware('izin:commerce.edit')->name('subscriptions.store');
+        Route::post('{subscription}', 'act')->middleware('izin:commerce.edit')->name('subscriptions.act');
+    });
+    Route::prefix('operator')->controller(C\OperatorController::class)->group(function () {
+        Route::get('/', 'index')->name('operator.index');
+        Route::post('paket', 'savePlan')->name('operator.plan');
+        Route::put('paket/{plan}', 'savePlan')->name('operator.plan.update');
+        Route::delete('paket/{plan}', 'deletePlan')->name('operator.plan.delete');
+        Route::post('ruang/{workspace}', 'assign')->name('operator.assign');
+    });
     Route::prefix('kunjungan')->middleware('izin:deals.view')->controller(C\VisitController::class)->group(function () {
         Route::get('/', 'index')->name('visits.index');
         Route::post('/', 'plan')->name('visits.plan');
+        Route::get('rute', 'route')->name('visits.route');
         Route::post('masuk', 'checkIn')->name('visits.in');
         Route::post('{visit}/keluar', 'checkOut')->name('visits.out');
     });

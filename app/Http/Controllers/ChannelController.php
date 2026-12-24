@@ -59,6 +59,7 @@ class ChannelController extends Controller
     {
         $type = $r->validate(['type' => 'required|string|max:30'])['type'];
         $d = $this->input($r, $type, null);
+        \App\Support\Quota::check('channels');
         $d['settings']['verify_token'] = session('verify_'.$type) ?: Str::random(24);
         $c = Channel::create($d + ['type' => $type, 'status' => $d['is_demo'] ? 'demo' : ($type === 'webchat' ? 'connected' : 'new')]);
         session()->forget('verify_'.$type);

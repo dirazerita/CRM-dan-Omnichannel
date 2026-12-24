@@ -167,6 +167,7 @@ class MobileController extends Controller
         if ($p && ($old = Contact::where('phone', $p)->first())) {
             abort(422, 'Nomor ini sudah dipakai '.$old->name.'.');
         }
+        \App\Support\Quota::check('contacts');
         $c = Contact::create(['name' => $d['name'], 'phone' => $p, 'email' => $d['email'] ?? null, 'city' => $d['city'] ?? null, 'owner_id' => $r->user()->id, 'source' => 'manual', 'lifecycle_stage_id' => \App\Models\LifecycleStage::orderBy('position')->value('id')]);
         \App\Services\EventBus::fire('contact.created', ['contact' => $c]);
 

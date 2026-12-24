@@ -34,6 +34,7 @@ class Scheduler
                     'marketplace' => fn () => Marketplace::run(),
                     'webhook' => fn () => WebhookSender::retry(),
                     'booking' => fn () => Bookings::remind(),
+                    'langganan' => fn () => Subscriptions::run(),
                     'tagihan' => fn () => Orders::chase(),
                     'telepon' => fn () => \App\Voice\Switchboard::housekeeping(),
                     'lonjakan' => fn () => self::surge(),

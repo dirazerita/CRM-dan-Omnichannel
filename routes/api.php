@@ -82,6 +82,7 @@ Route::prefix('api/v1/app')->middleware(['token', 'throttle:600,1', \Illuminate\
     });
     Route::middleware('izin:deals.view')->controller(\App\Http\Controllers\VisitController::class)->group(function () {
         Route::post('kunjungan/masuk', 'checkIn');
+        Route::get('kunjungan/rute', 'route');
         Route::post('kunjungan/{visit}/keluar', 'checkOut')->whereNumber('visit');
     });
 });

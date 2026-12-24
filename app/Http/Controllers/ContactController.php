@@ -57,9 +57,17 @@ class ContactController extends Controller
 
     private function data(Request $r, ?Contact $c = null): array
     {
-        $d = $r->validate(['name' => 'required|string|max:150', 'phone' => 'nullable|string|max:30', 'email' => 'nullable|email|max:190', 'company_name' => 'nullable|string|max:150', 'job_title' => 'nullable|string|max:100', 'gender' => 'nullable|in:L,P', 'birthday' => 'nullable|date', 'city' => 'nullable|string|max:100', 'province' => 'nullable|string|max:100', 'postal_code' => 'nullable|string|max:10', 'address' => 'nullable|string|max:1000', 'source' => 'nullable|string|max:60', 'owner_id' => ['nullable', $this->member()], 'lifecycle_stage_id' => ['nullable', $this->own('lifecycle_stages')], 'tags' => 'nullable|string|max:500', 'custom' => 'nullable|array']);
+        $d = $r->validate(['name' => 'required|string|max:150', 'phone' => 'nullable|string|max:30', 'email' => 'nullable|email|max:190', 'company_name' => 'nullable|string|max:150', 'job_title' => 'nullable|string|max:100', 'gender' => 'nullable|in:L,P', 'birthday' => 'nullable|date', 'city' => 'nullable|string|max:100', 'province' => 'nullable|string|max:100', 'postal_code' => 'nullable|string|max:10', 'address' => 'nullable|string|max:1000', 'map_point' => 'nullable|string|max:1000', 'source' => 'nullable|string|max:60', 'owner_id' => ['nullable', $this->member()], 'lifecycle_stage_id' => ['nullable', $this->own('lifecycle_stages')], 'tags' => 'nullable|string|max:500', 'custom' => 'nullable|array']);
         if (! izin('contacts.reveal') && $c) {
             unset($d['phone'], $d['email']);
+        }
+        if (array_key_exists('map_point', $d)) {
+            $g = \App\Support\Geo::parse($d['map_point']);
+            if (filled($d['map_point']) && ! $g) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['map_point' => 'Titik peta belum terbaca. Contoh: -6.2088, 106.8456']);
+            }
+            [$d['lat'], $d['lng']] = $g ?? [null, null];
+            unset($d['map_point']);
         }
         $phone = Phone::normalize($d['phone'] ?? null);
         $dup = Contact::where('id', '!=', $c?->id ?? 0)->where(fn ($q) => $q->when($phone, fn ($x) => $x->orWhere('phone', $phone))->when($d['email'] ?? null, fn ($x, $v) => $x->orWhere('email', mb_strtolower($v))))->first();
@@ -77,6 +85,7 @@ class ContactController extends Controller
     public function store(Request $r)
     {
         $d = $this->data($r);
+        \App\Support\Quota::check('contacts');
         $c = Contact::create(collect($d)->except('tags', 'company_name')->all() + ['source' => 'manual', 'owner_id' => $r->user()->id]);
         $c->syncTagNames(explode(',', (string) ($d['tags'] ?? '')));
         EventBus::fire('contact.created', ['contact' => $c->fresh()]);
@@ -211,6 +220,7 @@ class ContactController extends Controller
     {
         // Berkas dibaca dan dipetakan di browser, lalu dikirim per potongan sebagai JSON.
         $d = $r->validate(['rows' => 'required|array|max:200', 'rows.*' => 'array', 'tag' => 'nullable|string|max:60', 'update' => 'boolean']);
+        \App\Support\Quota::check('contacts', count($d['rows']));
         $new = $up = $skip = 0;
         $errors = [];
         $keys = CustomField::where('entity', 'contact')->pluck('key')->all();

@@ -69,9 +69,9 @@ class DealController extends Controller
 
     public function show(Request $r, Deal $deal)
     {
-        $this->guard($r, $deal)->load('pipeline.stages', 'stage', 'contact.company', 'company', 'owner', 'items.product', 'quotes', 'history.from', 'history.to', 'history.user', 'conversation.channel');
+        $this->guard($r, $deal)->load('pipeline.stages', 'stage', 'contact.company', 'company', 'owner', 'items.product', 'quotes', 'splits.user', 'history.from', 'history.to', 'history.user', 'conversation.channel');
 
-        return view('deals.show', ['d' => $deal, 'chance' => Deals::winChance($deal), 'notes' => Note::where('notable_type', 'deal')->where('notable_id', $deal->id)->with('user')->orderByDesc('is_pinned')->latest('id')->get(), 'files' => Attachment::where('attachable_type', 'deal')->where('attachable_id', $deal->id)->with('user')->latest('id')->get(),
+        return view('deals.show', ['d' => $deal, 'chance' => Deals::winChance($deal), 'why' => \App\Services\WinModel::explain($deal), 'notes' => Note::where('notable_type', 'deal')->where('notable_id', $deal->id)->with('user')->orderByDesc('is_pinned')->latest('id')->get(), 'files' => Attachment::where('attachable_type', 'deal')->where('attachable_id', $deal->id)->with('user')->latest('id')->get(),
             'timeline' => $deal->timeline()->with('user')->latest('id')->limit(40)->get(), 'tasks' => $deal->tasks()->orderByRaw('done_at is not null')->orderBy('due_at')->get(), 'people' => $this->people(), 'fields' => CustomFields::of('deal'), 'products' => Product::where('is_active', true)->orderBy('name')->get(['id', 'name', 'price']), 'reasons' => Deals::lostReasons(), 'contacts' => Contact::orderBy('name')->limit(1000)->pluck('name', 'id')]);
     }
 
@@ -122,6 +122,17 @@ class DealController extends Controller
         }
 
         return $this->done('Produk disimpan, nilai deal dihitung ulang');
+    }
+
+    public function splits(Request $r, Deal $deal)
+    {
+        $this->guard($r, $deal);
+        abort_unless(izin('deals.all'), 403, 'Pembagian kredit diatur oleh supervisor.');
+        $d = $r->validate(['splits' => 'nullable|array|max:20', 'splits.*.user_id' => ['nullable', $this->member()], 'splits.*.percent' => 'nullable|numeric|between:0,100']);
+        Deals::split($deal, $d['splits'] ?? []);
+        Audit::log('ubah', $deal, 'Mengubah pembagian kredit '.$deal->title);
+
+        return $this->done('Pembagian kredit disimpan');
     }
 
     public function destroy(Request $r, Deal $deal)
