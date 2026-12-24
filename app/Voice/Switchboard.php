@@ -11,6 +11,7 @@ use App\Models\DialerTarget;
 use App\Models\Task;
 use App\Models\User;
 use App\Omni\Outbound;
+use App\Services\AppPush;
 use App\Services\EventBus;
 use App\Services\Notifier;
 use App\Services\Router;
@@ -72,7 +73,9 @@ class Switchboard
                     return false;
                 }
 
-                return ($p->phone_mode === 'browser' && $p->phone_seen_at && now()->subSeconds(self::SEEN)->lt($p->phone_seen_at)) || (! $browserOnly && $p->phone_mode === 'hp' && $u->phone);
+                $here = $p->phone_seen_at && now()->subSeconds(self::SEEN)->lt($p->phone_seen_at);
+
+                return ($p->phone_mode === 'browser' && $here) || ($p->phone_mode === 'app' && ($here || AppPush::reachable($u->id))) || (! $browserOnly && $p->phone_mode === 'hp' && $u->phone);
             })->values();
     }
 
@@ -103,7 +106,7 @@ class Switchboard
     private static function ring(Call $c, Collection $users): void
     {
         foreach ($users as $u) {
-            $leg = $c->legs()->create(['workspace_id' => $c->workspace_id, 'user_id' => $u->id, 'label' => $u->name, 'via' => $u->pivot->phone_mode === 'hp' ? 'hp' : 'browser', 'address' => $u->phone]);
+            $leg = $c->legs()->create(['workspace_id' => $c->workspace_id, 'user_id' => $u->id, 'label' => $u->name, 'via' => in_array($u->pivot->phone_mode, ['hp', 'app'], true) ? $u->pivot->phone_mode : 'browser', 'address' => $u->phone]);
             try {
                 $leg->update(['external_id' => self::gateway($c)->ring($c, $leg)]);
             } catch (\Throwable $e) {
@@ -113,6 +116,7 @@ class Switchboard
                 continue;
             }
             $leg->via === 'browser' && Notifier::push([$u->id], 'Telepon masuk', $c->name(), route('calls.index'));
+            $leg->via === 'app' && AppPush::send([$u->id], ['kind' => 'telepon', 'title' => $c->kind === 'whatsapp' ? 'Panggilan WhatsApp masuk' : 'Telepon masuk', 'body' => $c->name(), 'leg' => $leg->id]);
         }
     }
 
@@ -283,12 +287,27 @@ class Switchboard
 
     // ------------------------------------------------------------------ telepon keluar
 
-    public static function outgoing(User $u, string $phone, ?Contact $contact, bool $simulated, array $extra = []): Call
+    /** Aplikasi HP baru mendaftar ke Twilio setelah layar teleponnya terbuka, jadi deringnya disambung di sini. */
+    public static function appReady(User $u): int
+    {
+        $n = 0;
+        foreach (CallLeg::with('call')->where('user_id', $u->id)->where('via', 'app')->where('status', 'ringing')->whereNull('external_id')->get() as $l) {
+            if ($l->call->provider === 'twilio' && $l->call->isLive() && CallLeg::whereKey($l->id)->whereNull('external_id')->update(['external_id' => 'menyambung'])) {
+                $l->update(['external_id' => (new TwilioGateway)->ring($l->call, $l, true)]);
+                $n++;
+            }
+        }
+
+        return $n;
+    }
+
+    public static function outgoing(User $u, string $phone, ?Contact $contact, bool $simulated, array $extra = [], bool $app = false): Call
     {
         abort_if($contact?->blocked_at, 422, 'Kontak ini diblokir.');
         self::assertFree($u);
         $m = DB::table('workspace_user')->where('workspace_id', Tenant::id())->where('user_id', $u->id)->first();
-        $via = $m->phone_mode === 'browser' || $simulated ? 'browser' : 'hp';
+        // Tanpa nomor HP, telepon dari aplikasi tetap bisa lewat layar telepon di aplikasi.
+        $via = $app || $m->phone_mode === 'browser' || $simulated ? 'browser' : 'hp';
         if (! $simulated) {
             abort_unless(TwilioGateway::ready(), 422, 'Isi dulu akun Twilio Voice di Pengaturan, bagian Telepon.');
             abort_if($via === 'browser' && ! TwilioGateway::browserReady(), 422, 'Isi API key Twilio di Pengaturan, bagian Telepon, atau pilih menerima lewat HP.');

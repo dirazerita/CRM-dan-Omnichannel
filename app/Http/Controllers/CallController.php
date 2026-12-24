@@ -126,7 +126,7 @@ class CallController extends Controller
             'queues' => CallQueue::with('team')->where('is_active', true)->orderBy('name')->get()->map(fn ($q) => ['name' => $q->name, 'team' => $q->team?->name ?? 'Semua petugas', 'waiting' => Call::where('queue_id', $q->id)->where('status', 'queued')->count(), 'free' => Switchboard::free($q)->count(), 'today' => $in->where('queue_id', $q->id)->count(), 'missed' => $in->where('queue_id', $q->id)->where('status', 'no-answer')->count()]),
             'agents' => Tenant::get()->activeUsers()->withPivot('phone_mode', 'phone_seen_at', 'phone_wrap_until')->orderBy('name')->get()->map(function ($u) use ($busy, $day) {
                 $p = $u->pivot;
-                $on = $p->phone_mode === 'hp' || ($p->phone_mode === 'browser' && $p->phone_seen_at && now()->subSeconds(Switchboard::SEEN)->lt($p->phone_seen_at));
+                $on = $p->phone_mode === 'hp' || ($p->phone_mode === 'app' && \App\Services\AppPush::reachable($u->id)) || ($p->phone_mode === 'browser' && $p->phone_seen_at && now()->subSeconds(Switchboard::SEEN)->lt($p->phone_seen_at));
                 $legs = CallLeg::where('user_id', $u->id)->where('role', 'agent')->where('joined_at', '>=', $day)->get(['joined_at', 'left_at']);
 
                 return ['name' => $u->name, 'state' => $busy->has($u->id) ? 'Berbicara dengan '.$busy[$u->id]->call->name() : ($on ? ($p->phone_wrap_until && now()->lt($p->phone_wrap_until) ? 'Menulis catatan' : 'Siap') : 'Telepon mati'), 'tone' => $busy->has($u->id) ? 'info' : ($on ? 'good' : 'muted'), 'calls' => $legs->count(), 'talk' => durasi($legs->sum(fn ($l) => $l->joined_at->diffInSeconds($l->left_at ?? now())))];

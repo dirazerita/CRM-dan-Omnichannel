@@ -34,13 +34,58 @@ class PhoneController extends Controller
         $ringing = CallLeg::with('call.contact', 'call.queue')->where('user_id', $u->id)->where('status', 'ringing')->whereHas('call', fn ($q) => $q->whereIn('status', Call::LIVE))->get();
         $ringing->filter(fn ($l) => $l->call->direction === 'out')->each(fn ($l) => Switchboard::tick($l->call));
         $cur = Switchboard::current($u->id);
+        // Dering untuk aplikasi HP diangkat di layar teleponnya. Di web biasa cukup diberi tahu.
+        $via = fn ($v) => $v === 'app' ? ($this->inApp($r) ? 'browser' : 'hp') : $v;
         $wrap = $m->phone_wrap_until && now()->lt($m->phone_wrap_until) ? (int) now()->diffInSeconds($m->phone_wrap_until) : 0;
 
-        return ['mode' => $m->phone_mode, 'wrap' => $wrap, 'ringing' => $ringing->map(fn ($l) => ['leg' => $l->id, 'via' => $l->via, 'out' => $l->call->direction === 'out', 'offer' => $l->call->kind === 'whatsapp' ? $l->call->offer : null] + $this->shape($l->call))->values(),
-            'current' => $cur ? ['leg' => $cur->id, 'role' => $cur->role, 'mode' => $cur->mode, 'via' => $cur->via, 'answer' => $cur->call->direction === 'out' ? $cur->call->answer : null,
+        return ['mode' => $m->phone_mode, 'wrap' => $wrap, 'ringing' => $ringing->map(fn ($l) => ['leg' => $l->id, 'via' => $via($l->via), 'out' => $l->call->direction === 'out', 'offer' => $l->call->kind === 'whatsapp' ? $l->call->offer : null] + $this->shape($l->call))->values(),
+            'current' => $cur ? ['leg' => $cur->id, 'role' => $cur->role, 'mode' => $cur->mode, 'via' => $via($cur->via), 'answer' => $cur->call->direction === 'out' ? $cur->call->answer : null,
                 'others' => $cur->call->legs()->where('id', '!=', $cur->id)->whereIn('status', ['ringing', 'joined'])->get()->map(fn ($l) => ['name' => $l->label, 'status' => $l->status, 'role' => $l->role])] + $this->shape($cur->call) : null,
             'waiting' => Call::where('status', 'queued')->count(),
         ];
+    }
+
+    // ------------------------------------------------------------------ layar telepon di aplikasi HP
+
+    /** Alamat sekali pakai untuk membuka layar telepon di dalam aplikasi HP. */
+    public function appLink(Request $r)
+    {
+        $t = \App\Models\ApiToken::where('token_hash', hash('sha256', (string) $r->bearerToken()))->firstOrFail();
+        Cache::put('telepon-aplikasi:'.($code = \Illuminate\Support\Str::random(48)), ['u' => $t->user_id, 'w' => $t->workspace_id], 60);
+
+        return ['url' => route('phone.enter', $code)];
+    }
+
+    public function enter(Request $r, string $code)
+    {
+        $x = Cache::pull('telepon-aplikasi:'.$code);
+        abort_unless($x, 410, 'Tautan ini sudah dipakai atau lewat waktu. Buka lagi dari aplikasi.');
+        $r->session()->flush();
+        auth()->loginUsingId($x['u']);
+        $r->session()->regenerate();
+        // Sesi ini hanya untuk layar telepon di satu bisnis, lihat SetWorkspace.
+        $r->session()->put(['sso_ws' => $x['w'], 'phone_only' => true]);
+
+        return redirect()->route('phone.app', array_filter($r->only('angkat', 'kontak', 'chat', 'nomor')));
+    }
+
+    public function app(Request $r)
+    {
+        abort_unless($this->inApp($r), 404);
+        $c = Contact::find($r->integer('kontak'));
+
+        return view('calls.app', ['call' => $c?->phone ? ['contact_id' => $c->id, 'name' => $c->name] : ($r->filled('nomor') ? ['phone' => Phone::normalize($r->query('nomor')), 'name' => Phone::pretty(Phone::normalize($r->query('nomor')))] : null), 'wa' => $r->integer('chat') ?: null, 'pick' => $r->integer('angkat') ?: null]);
+    }
+
+    /** Layar telepon di aplikasi sudah siap menerima suara. */
+    public function ready(Request $r)
+    {
+        return ['n' => Switchboard::appReady($r->user())];
+    }
+
+    private function inApp(Request $r): bool
+    {
+        return $r->hasSession() && (bool) $r->session()->get('phone_only');
     }
 
     private function mine(int $userId)
@@ -61,11 +106,12 @@ class PhoneController extends Controller
 
     public function mode(Request $r)
     {
-        $d = $r->validate(['mode' => 'required|in:off,browser,hp']);
+        $d = $r->validate(['mode' => 'required|in:off,browser,hp,app']);
+        abort_if($d['mode'] === 'app' && ! $this->inApp($r) && ! \App\Services\AppPush::reachable($r->user()->id), 422, 'Notifikasi seketika belum aktif di HP Anda. Pemilik server perlu mengaturnya dulu, lalu buka lagi aplikasi ini.');
         abort_if($d['mode'] === 'hp' && ! Phone::normalize($r->user()->phone), 422, 'Isi nomor HP Anda di Profil dulu.');
         $this->mine($r->user()->id)->update(['phone_mode' => $d['mode'], 'phone_seen_at' => now(), 'phone_wrap_until' => null]);
 
-        return ['mode' => $d['mode'], 'token' => $d['mode'] === 'browser' && TwilioGateway::browserReady() ? TwilioGateway::token($r->user()) : null];
+        return ['mode' => $d['mode'], 'token' => in_array($d['mode'], ['browser', 'app'], true) && TwilioGateway::browserReady() ? TwilioGateway::token($r->user()) : null];
     }
 
     public function token(Request $r)
@@ -92,7 +138,7 @@ class PhoneController extends Controller
         $sim = ($d['demo'] ?? false) || (Tenant::get()->is_demo && ! TwilioGateway::ready());
         $t = isset($d['target_id']) ? \App\Models\DialerTarget::findOrFail($d['target_id']) : null;
         abort_if($t && $t->status === 'stop', 422, 'Kontak ini tidak mau ditelepon.');
-        $c = Switchboard::outgoing($r->user(), $phone, $k, $sim, $t ? ['dialer_id' => $t->dialer_id] : []);
+        $c = Switchboard::outgoing($r->user(), $phone, $k, $sim, $t ? ['dialer_id' => $t->dialer_id] : [], $this->inApp($r));
         $t?->update(['status' => 'calling', 'call_id' => $c->id, 'user_id' => $r->user()->id, 'tries' => $t->tries + 1]);
 
         return $this->shape($c);

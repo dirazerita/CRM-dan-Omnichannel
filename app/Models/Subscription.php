@@ -5,14 +5,16 @@ namespace App\Models;
 use App\Models\Concerns\BelongsToWorkspace;
 use Illuminate\Database\Eloquent\Model;
 
-/** Langganan: menerbitkan pesanan dan tagihan berkala. Kartu pelanggan tidak didebit sendiri. */
+/** Langganan: menerbitkan pesanan dan tagihan berkala. Kartu hanya didebit bila pelanggan menyetujuinya, lihat App\Services\AutoCharge. */
 class Subscription extends Model
 {
     use BelongsToWorkspace;
 
     protected $guarded = [];
 
-    protected $casts = ['items' => 'array', 'amount' => 'float', 'starts_on' => 'date', 'next_on' => 'date', 'ends_on' => 'date'];
+    protected $casts = ['items' => 'array', 'amount' => 'float', 'starts_on' => 'date', 'next_on' => 'date', 'ends_on' => 'date', 'auto_charge' => 'boolean', 'card_token' => 'encrypted', 'card_expires_on' => 'date', 'card_limit' => 'float', 'card_agreed_at' => 'datetime', 'charge_at' => 'datetime', 'reminded_for' => 'date'];
+
+    protected $hidden = ['card_token'];
 
     public const UNITS = ['week' => 'minggu', 'month' => 'bulan', 'year' => 'tahun'];
 

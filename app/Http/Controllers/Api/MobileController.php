@@ -57,14 +57,32 @@ class MobileController extends Controller
         return $this->issue($u, $w, $d['device']);
     }
 
-    private function issue(User $u, Workspace $w, string $device): array
+    /** Masuk dengan kode dari web. Dipakai juga oleh bisnis yang mewajibkan SSO. */
+    public function pair(Request $r)
+    {
+        $d = $r->validate(['code' => 'required|string|max:20', 'device' => 'required|string|max:80']);
+        $key = 'kode-hp:'.$r->ip();
+        abort_if(RateLimiter::tooManyAttempts($key, 8), 429, 'Terlalu banyak percobaan. Coba lagi dalam beberapa menit.');
+        $x = \Illuminate\Support\Facades\Cache::pull('sambung-hp:'.hash('sha256', Str::upper(preg_replace('/[^a-z0-9]/i', '', $d['code']))));
+        if (! $x) {
+            RateLimiter::hit($key, 600);
+            abort(422, 'Kode salah atau sudah lewat. Buat kode baru di web, menu Profil.');
+        }
+        $u = User::findOrFail($x['u']);
+        abort_unless($u->membership($x['w'])?->is_active, 422, 'Akun ini sudah tidak aktif di bisnis itu.');
+
+        return $this->issue($u, Workspace::findOrFail($x['w']), $d['device'], $x['sso']);
+    }
+
+    private function issue(User $u, Workspace $w, string $device, bool $sso = false): array
     {
         Tenant::set($w);
         auth()->setUser($u);
         abort_unless(SetWorkspace::ipAllowed($w, $u, request()->ip()), 403, 'Akses dari alamat IP ini tidak diizinkan.');
         abort_if(Tenant::setting('security.require_2fa') && ! $u->two_factor_enabled_at, 422, 'Ruang kerja ini mewajibkan kode dua langkah. Aktifkan dulu lewat web di menu Profil.');
+        abort_if(! $sso && $w->setting('sso.on') && $w->setting('sso.only') && $u->membership($w->id)?->role_key !== 'owner', 422, 'Bisnis ini mewajibkan SSO. Masuk di web dulu, lalu buat kode aplikasi HP di menu Profil.');
         $plain = 'crm_'.Str::random(48);
-        ApiToken::create(['user_id' => $u->id, 'name' => 'Aplikasi: '.$device, 'token_hash' => hash('sha256', $plain), 'hint' => substr($plain, -4), 'can_write' => true]);
+        ApiToken::create(['user_id' => $u->id, 'name' => 'Aplikasi: '.$device, 'token_hash' => hash('sha256', $plain), 'hint' => substr($plain, -4), 'can_write' => true, 'is_sso' => $sso]);
 
         return ['token' => $plain] + $this->profile($u, $w);
     }
@@ -92,6 +110,7 @@ class MobileController extends Controller
     {
         $w = $r->user()->workspaces()->wherePivot('is_active', true)->where('workspaces.id', $workspace)->firstOrFail();
         $old = $this->token($r);
+        abort_if($old->is_sso, 422, 'Anda masuk lewat SSO, jadi aplikasi ini hanya untuk satu bisnis. Keluar dulu untuk berpindah.');
         $new = $this->issue($r->user(), $w, Str::after($old->name, 'Aplikasi: '));
         ApiToken::withoutGlobalScope('workspace')->whereKey($old->id)->delete();
 
@@ -122,6 +141,24 @@ class MobileController extends Controller
 
         return $this->profile($u, Tenant::get()) + ['cards' => $cards, 'tasks' => $this->taskRows(Task::where('user_id', $u->id)->whereNull('done_at')->orderByRaw('due_at is null')->orderBy('due_at')->limit(5)), 'unread' => UserNotification::where('user_id', $u->id)->whereNull('read_at')->count(),
             'phone_mode' => DB::table('workspace_user')->where('workspace_id', Tenant::id())->where('user_id', $u->id)->value('phone_mode')];
+    }
+
+    /** Isian Firebase untuk aplikasi Android. Tanpa ini, aplikasi memeriksa kabar sendiri secara berkala. */
+    public function pushConfig()
+    {
+        $c = \App\Services\AppPush::config();
+
+        return ['fcm' => isset($c['fcm']) ? ($c['app'] ?? null) : null, 'apns' => isset($c['apns'])];
+    }
+
+    public function pushRegister(Request $r)
+    {
+        $d = $r->validate(['platform' => 'required|in:android,ios', 'token' => ['required', 'string', 'max:500', 'regex:/^[A-Za-z0-9_:\-]+$/'], 'env' => 'nullable|in:sandbox,production']);
+        // Satu perangkat satu pendaftaran, supaya akun lama di HP yang sama berhenti menerima kabar.
+        ApiToken::withoutGlobalScope('workspace')->where('push_token', $d['token'])->update(['push_token' => null]);
+        $this->token($r)->update(['push_platform' => $d['platform'], 'push_token' => $d['token'], 'push_env' => $d['env'] ?? 'production']);
+
+        return ['ok' => true, 'active' => \App\Services\AppPush::reachable($r->user()->id)];
     }
 
     /** Kabar baru sejak id terakhir, untuk notifikasi di HP. */

@@ -36,7 +36,7 @@ class Subscriptions
         if (Quiet::active()) {
             return 0;
         }
-        $n = 0;
+        $n = AutoCharge::remind() + AutoCharge::retry();
         foreach (Subscription::where('status', 'active')->whereDate('next_on', '<=', now(tz())->toDateString())->with('contact')->limit(50)->get() as $s) {
             $n += self::bill($s) ? 1 : 0;
         }
@@ -68,7 +68,12 @@ class Subscriptions
             return null;
         }
         $s->refresh();
-        self::send($o, $s);
+        if (AutoCharge::usable($s, $o->total)) {
+            $s->update(['charge_tries' => 0, 'charge_at' => null]);
+            AutoCharge::collect($o, $s);
+        } else {
+            self::send($o, $s);
+        }
 
         return $o;
     }

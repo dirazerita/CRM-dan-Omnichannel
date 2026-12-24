@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Contact;
 use App\Models\Product;
 use App\Models\Subscription;
+use App\Services\AutoCharge;
 use App\Services\Subscriptions;
 use App\Support\Audit;
 use Illuminate\Http\Request;
@@ -35,8 +36,8 @@ class SubscriptionController extends Controller
     public function act(Request $r, Subscription $subscription)
     {
         $s = $subscription;
-        $do = $r->validate(['do' => 'required|in:pause,resume,end,now'])['do'];
-        Audit::log('ubah', $s, ['pause' => 'Menjeda', 'resume' => 'Melanjutkan', 'end' => 'Mengakhiri', 'now' => 'Menagih sekarang'][$do].' langganan '.$s->name);
+        $do = $r->validate(['do' => 'required|in:pause,resume,end,now,card'])['do'];
+        Audit::log('ubah', $s, ['pause' => 'Menjeda', 'resume' => 'Melanjutkan', 'end' => 'Mengakhiri', 'now' => 'Menagih sekarang', 'card' => 'Menghentikan debit otomatis'][$do].' langganan '.$s->name);
         switch ($do) {
             case 'pause':
                 abort_unless($s->status === 'active', 422);
@@ -53,8 +54,13 @@ class SubscriptionController extends Controller
                 $s->update(['status' => 'active', 'cycles' => $n, 'next_on' => $at]);
 
                 return $this->done('Langganan dilanjutkan. Tagihan berikutnya '.waktu($at->copy()->setTime(5, 0), 'j F Y'));
+            case 'card':
+                AutoCharge::forget($s);
+
+                return $this->done('Debit otomatis dihentikan. Tagihan berikutnya dikirim sebagai tautan.');
             case 'end':
                 $s->update(['status' => 'ended', 'next_on' => null]);
+                AutoCharge::forget($s);
 
                 return $this->done('Langganan diakhiri. Tagihan yang sudah terbit tetap berlaku.');
             default:

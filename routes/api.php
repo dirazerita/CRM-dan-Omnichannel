@@ -11,6 +11,8 @@ use Illuminate\Support\Facades\Route;
 // Webhook kanal dan pembayaran. Keasliannya diperiksa di masing-masing penerima.
 Route::match(['get', 'post'], 'webhook/{type}/{uuid}', [WebhookController::class, 'channel'])->whereUuid('uuid')->middleware('throttle:1200,1')->name('webhook.channel');
 Route::post('webhook/suara/{slug}/{step}/{call?}/{leg?}', \App\Http\Controllers\PublicSite\VoiceController::class)->whereNumber('leg')->middleware('throttle:1200,1')->name('voice.hook');
+Route::post('masuk/saml/{slug}', [\App\Http\Controllers\SsoController::class, 'acs'])->middleware('throttle:30,1')->name('sso.acs');
+Route::get('masuk/saml/{slug}/metadata', [\App\Http\Controllers\SsoController::class, 'metadata'])->name('sso.meta');
 Route::post('webhook-masuk/{token}', [WebhookController::class, 'incoming'])->middleware('throttle:120,1')->name('webhook.incoming');
 Route::post('bayar/notifikasi/midtrans', [PaymentNoticeController::class, 'midtrans'])->name('pay.midtrans');
 Route::post('bayar/notifikasi/xendit', [PaymentNoticeController::class, 'xendit'])->name('pay.xendit');
@@ -49,12 +51,15 @@ Route::prefix('api/v1')->middleware(['token', 'throttle:300,1', \Illuminate\Rout
 
 // Aplikasi Android dan iOS.
 Route::post('api/v1/app/masuk', [MobileController::class, 'login'])->middleware('throttle:10,1');
+Route::post('api/v1/app/masuk-kode', [MobileController::class, 'pair'])->middleware('throttle:10,1');
 Route::prefix('api/v1/app')->middleware(['token', 'throttle:600,1', \Illuminate\Routing\Middleware\SubstituteBindings::class])->group(function () {
     Route::controller(MobileController::class)->group(function () {
         Route::post('keluar', 'logout');
         Route::post('ruang/{workspace}', 'switch')->whereNumber('workspace');
         Route::get('beranda', 'home');
         Route::get('kabar', 'news');
+        Route::get('push', 'pushConfig');
+        Route::post('push', 'pushRegister');
         Route::get('tugas', 'tasks');
         Route::post('tugas', 'storeTask');
         Route::get('kontak', 'contacts')->middleware('izin:contacts.view');
@@ -79,6 +84,7 @@ Route::prefix('api/v1/app')->middleware(['token', 'throttle:600,1', \Illuminate\
     Route::middleware('izin:calls.use')->controller(\App\Http\Controllers\PhoneController::class)->group(function () {
         Route::post('telepon/mode', 'mode');
         Route::post('telepon/panggil', 'dial');
+        Route::post('telepon/layar', 'appLink');
     });
     Route::middleware('izin:deals.view')->controller(\App\Http\Controllers\VisitController::class)->group(function () {
         Route::post('kunjungan/masuk', 'checkIn');

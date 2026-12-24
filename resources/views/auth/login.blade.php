@@ -2,6 +2,7 @@
     <h1 class="mb-4 text-lg font-bold">Masuk ke ruang kerja Anda</h1>
     @if (session('ok'))<p class="mb-3 font-medium text-good">{{ session('ok') }}</p>@endif
     @if (session('gagal'))<p class="mb-3 font-medium text-bad">{{ session('gagal') }}</p>@endif
+    @if (request('sso'))<p class="mb-3 font-medium text-bad">{{ request('sso') === 'sesi' ? 'Sesi SSO tidak cocok atau sudah lewat. Coba lagi.' : 'Jawaban dari penyedia SSO ditolak. Minta admin memeriksa sertifikat, entity ID, dan alamat ACS.' }}</p>@endif
     <form method="post" action="{{ route('login') }}" class="space-y-4" x-data>@csrf
         <x-input label="Email" name="email" type="email" required autocomplete="username" autofocus x-ref="email" />
         <x-input label="Kata sandi" name="password" type="password" required autocomplete="current-password" x-ref="password" />

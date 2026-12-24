@@ -14,6 +14,7 @@ Route::middleware('guest')->group(function () {
     Route::post('daftar', [C\AuthController::class, 'store'])->middleware('throttle:6,1');
     Route::get('masuk/sso', [C\SsoController::class, 'form'])->name('sso');
     Route::get('masuk/sso/balik', [C\SsoController::class, 'callback'])->middleware('throttle:20,1')->name('sso.callback');
+    Route::get('masuk/sso/selesai', [C\SsoController::class, 'finish'])->middleware('throttle:20,1')->name('sso.finish');
     Route::get('masuk/sso/{slug}', [C\SsoController::class, 'start'])->middleware('throttle:20,1')->name('sso.start');
     Route::get('kode', [C\AuthController::class, 'challenge'])->name('2fa');
     Route::post('kode', [C\AuthController::class, 'verify'])->middleware('throttle:6,1');
@@ -26,6 +27,7 @@ Route::post('keluar', [C\AuthController::class, 'logout'])->middleware('auth')->
 
 // ------------------------------------------------------------------ halaman publik
 Route::get('w/{uuid}', [P\WidgetController::class, 'frame'])->whereUuid('uuid')->name('widget.frame');
+Route::get('aplikasi/telepon/{code}', [C\PhoneController::class, 'enter'])->middleware('throttle:30,1')->name('phone.enter');
 Route::get('w/{uuid}/coba', [P\WidgetController::class, 'demo'])->whereUuid('uuid')->name('widget.demo');
 Route::get('f/{slug}', [P\FormController::class, 'show'])->name('public.form');
 Route::post('f/{slug}', [P\FormController::class, 'submit'])->middleware('throttle:12,1');
@@ -35,6 +37,7 @@ Route::get('toko/{slug}/tujuan', [P\StoreController::class, 'destinations'])->mi
 Route::post('toko/{slug}/ongkir', [P\StoreController::class, 'rates'])->middleware('throttle:60,1')->name('public.store.rates');
 Route::get('invoice/{token}', [P\StoreController::class, 'invoice'])->name('public.invoice');
 Route::post('invoice/{token}/bayar', [P\StoreController::class, 'pay'])->middleware('throttle:20,1')->name('public.pay');
+Route::post('invoice/{token}/debit-berhenti', [P\StoreController::class, 'stopAuto'])->middleware('throttle:10,1')->name('public.autostop');
 Route::post('invoice/{token}/bukti', [P\StoreController::class, 'proof'])->middleware('throttle:6,1')->name('public.proof');
 Route::get('bayar/demo/{reference}', [P\StoreController::class, 'demoPay'])->name('public.pay.demo');
 Route::post('bayar/demo/{reference}', [P\StoreController::class, 'demoPaid']);
@@ -83,6 +86,7 @@ Route::prefix('app')->middleware(['auth', 'ws'])->group(function () {
     Route::post('status', [C\AppController::class, 'status'])->name('status');
     Route::get('profil', [C\ProfileController::class, 'show'])->name('profile');
     Route::post('profil', [C\ProfileController::class, 'update'])->name('profile.update');
+    Route::post('sambung-hp', [C\ProfileController::class, 'pair'])->middleware('throttle:10,1')->name('pair');
     Route::post('profil/sandi', [C\ProfileController::class, 'password'])->name('profile.password');
     Route::post('profil/2fa', [C\ProfileController::class, 'twoFactor'])->name('profile.2fa');
     Route::post('ruang/{id}/pindah', [C\AppController::class, 'switch'])->name('workspace.switch');
@@ -228,6 +232,7 @@ Route::prefix('app')->middleware(['auth', 'ws'])->group(function () {
         Route::put('paket/{plan}', 'savePlan')->name('operator.plan.update');
         Route::delete('paket/{plan}', 'deletePlan')->name('operator.plan.delete');
         Route::post('ruang/{workspace}', 'assign')->name('operator.assign');
+        Route::post('notifikasi', 'push')->name('operator.push');
     });
     Route::prefix('kunjungan')->middleware('izin:deals.view')->controller(C\VisitController::class)->group(function () {
         Route::get('/', 'index')->name('visits.index');
@@ -291,19 +296,21 @@ Route::prefix('app')->middleware(['auth', 'ws'])->group(function () {
 
     Route::prefix('telepon')->middleware('izin:calls.use')->group(function () {
         Route::controller(C\PhoneController::class)->group(function () {
+            Route::get('aplikasi', 'app')->name('phone.app');
+            Route::post('siap', 'ready')->name('phone.ready');
             Route::get('keadaan', 'state')->name('phone.state');
-            Route::post('mode', 'mode');
-            Route::post('token', 'token');
+            Route::post('mode', 'mode')->name('phone.mode');
+            Route::post('token', 'token')->name('phone.token');
             Route::post('panggil', 'dial')->name('phone.dial');
-            Route::post('angkat/{leg}', 'answer')->whereNumber('leg');
-            Route::post('tolak/{leg}', 'decline')->whereNumber('leg');
-            Route::post('tutup', 'leave');
-            Route::post('tahan', 'hold');
-            Route::get('tujuan', 'targets');
-            Route::post('alihkan', 'transfer');
+            Route::post('angkat/{leg}', 'answer')->whereNumber('leg')->name('phone.answer');
+            Route::post('tolak/{leg}', 'decline')->whereNumber('leg')->name('phone.decline');
+            Route::post('tutup', 'leave')->name('phone.leave');
+            Route::post('tahan', 'hold')->name('phone.hold');
+            Route::get('tujuan', 'targets')->name('phone.targets');
+            Route::post('alihkan', 'transfer')->name('phone.transfer');
             Route::post('izin-wa/{conversation}', 'permission')->whereNumber('conversation');
-            Route::post('hasil/{uuid}', 'result')->whereUuid('uuid');
-            Route::post('rekam/{uuid}', 'record')->whereUuid('uuid');
+            Route::post('hasil/{uuid}', 'result')->whereUuid('uuid')->name('phone.result');
+            Route::post('rekam/{uuid}', 'record')->whereUuid('uuid')->name('phone.record');
             Route::post('pantau/{uuid}', 'monitor')->whereUuid('uuid')->middleware('izin:calls.monitor');
             Route::get('latihan', 'simulator')->name('phone.sim');
             Route::get('latihan/keadaan', 'peek');

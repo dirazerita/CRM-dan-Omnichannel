@@ -14,6 +14,7 @@ class SetWorkspace
     public function handle(Request $request, Closure $next)
     {
         $user = $request->user();
+        abort_if($request->session()->get('phone_only') && ! $request->routeIs('phone.*', 'logout'), 403, 'Sesi ini hanya untuk layar telepon di aplikasi HP.');
         // Sesi SSO hanya berlaku di bisnis yang mengatur SSO-nya. Pengaturan akun yang berlaku di semua bisnis tidak boleh disentuh dari sini.
         if ($sso = (int) $request->session()->get('sso_ws')) {
             abort_if($request->routeIs('workspace.*', 'operator.*') || ($request->routeIs('profile.*') && ! $request->isMethodSafe()), 403, 'Anda masuk lewat SSO. Masuk dengan kata sandi untuk membuka bagian ini.');

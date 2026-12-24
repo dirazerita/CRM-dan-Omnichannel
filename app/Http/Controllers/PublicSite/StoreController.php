@@ -8,6 +8,7 @@ use App\Models\Product;
 use App\Omni\Media;
 use App\Services\Notifier;
 use App\Services\Orders;
+use App\Services\AutoCharge;
 use App\Services\Payments;
 use App\Services\Shipping;
 use App\Services\Visitors;
@@ -96,9 +97,11 @@ class StoreController extends PublicController
         $o = $this->find(Order::class, $token);
         abort_if($o->payment_status === 'paid', 422, 'Pesanan ini sudah lunas.');
         abort_if($o->status === 'cancelled', 422, 'Pesanan ini sudah dibatalkan.');
-        $m = $r->validate(['method' => 'required|string|max:20'])['method'];
+        $m = $r->validate(['method' => 'required|string|max:20', 'simpan' => 'boolean'])['method'];
+        $s = $r->boolean('simpan') ? $o->subscription : null;
+        abort_if($s && (! isset(AutoCharge::providers()[$m]) || $s->status === 'ended'), 422, 'Debit otomatis tidak tersedia untuk cara bayar ini.');
         try {
-            $p = Payments::start($o, $m);
+            $p = Payments::start($o, $m, null, $s?->id);
         } catch (\RuntimeException $e) {
             report($e);
             abort(422, 'Cara bayar ini sedang bermasalah. Coba cara lain atau hubungi kami.');
@@ -121,6 +124,17 @@ class StoreController extends PublicController
         return back()->with('ok', 'Bukti sudah kami terima. Kami cek dulu, lalu pesanan diproses.');
     }
 
+    /** Pelanggan menghentikan debit otomatis dari halaman tagihannya sendiri. */
+    public function stopAuto(string $token)
+    {
+        $s = $this->find(Order::class, $token)->subscription;
+        abort_unless($s?->auto_charge, 404);
+        AutoCharge::forget($s);
+        Notifier::managers('Debit otomatis '.$s->name.' dihentikan', $s->contact?->name.' menghentikannya sendiri. Tagihan berikutnya dikirim sebagai tautan.', route('subscriptions.index'));
+
+        return back()->with('ok', 'Debit otomatis sudah dihentikan dan kartu Anda dihapus dari catatan kami.');
+    }
+
     private function demo(string $ref): Payment
     {
         $p = $this->find(Payment::class, $ref, 'reference');
@@ -137,6 +151,7 @@ class StoreController extends PublicController
     public function demoPaid(string $reference)
     {
         $p = $this->demo($reference);
+        AutoCharge::remember($p, 'demo', 'kartu berakhiran 4242', null);
         Payments::settle($p, 'simulasi');
 
         return redirect()->to($p->order ? $p->order->url() : route('public.booking.show', $p->booking->token))->with('ok', 'Pembayaran simulasi berhasil. Tidak ada uang yang berpindah.');

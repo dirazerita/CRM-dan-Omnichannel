@@ -72,10 +72,13 @@ class TwilioGateway implements Gateway
         return (string) $r->json('sid');
     }
 
-    public function ring(Call $call, CallLeg $leg): ?string
+    public function ring(Call $call, CallLeg $leg, bool $ready = false): ?string
     {
+        if ($leg->via === 'app' && ! $ready) {
+            return null;
+        }
         $to = match ($leg->via) {
-            'browser' => 'client:'.self::identity((int) $leg->user_id).'?leg='.$leg->id,
+            'browser', 'app' => 'client:'.self::identity((int) $leg->user_id).'?leg='.$leg->id,
             'sip' => $leg->address,
             default => self::target((string) Phone::normalize($leg->address)),
         };

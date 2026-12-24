@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Minishlink\WebPush\Subscription;
 use Minishlink\WebPush\WebPush;
 
-/** Notifikasi di dalam aplikasi dan web push ke HP atau laptop. */
+/** Notifikasi di dalam aplikasi dan web push ke HP atau laptop, dan ke aplikasi Android dan iOS. */
 class Notifier
 {
     public static function send(User|int|null $user, string $title, ?string $body = null, ?string $url = null, string $type = 'info'): void
@@ -41,8 +41,9 @@ class Notifier
         }
     }
 
-    public static function push(array $userIds, string $title, ?string $body, ?string $url): void
+    public static function push(array $userIds, string $title, ?string $body, ?string $url, array $app = []): void
     {
+        $userIds && AppPush::send($userIds, $app + ['kind' => 'kabar', 'title' => $title, 'body' => $body, 'chat' => preg_match('/[?&]c=(\d+)/', (string) $url, $m) ? $m[1] : null]);
         if (! config('services.vapid.public') || ! config('services.vapid.private') || ! $userIds) {
             return;
         }

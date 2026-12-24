@@ -65,4 +65,14 @@ class ProfileController extends Controller
 
         return $this->done('Verifikasi dua langkah aktif');
     }
+
+    /** Kode sekali pakai untuk masuk di aplikasi HP. Hanya sidik kodenya yang disimpan. */
+    public function pair(Request $r)
+    {
+        // Tanpa huruf dan angka yang mirip, supaya mudah diketik.
+        $code = collect(range(1, 10))->map(fn () => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[random_int(0, 30)])->implode('');
+        \Illuminate\Support\Facades\Cache::put('sambung-hp:'.hash('sha256', $code), ['u' => $r->user()->id, 'w' => \App\Support\Tenant::id(), 'sso' => (bool) $r->session()->get('sso_ws')], 300);
+
+        return ['code' => substr($code, 0, 5).'-'.substr($code, 5), 'link' => 'crmomni://sambung?'.http_build_query(['s' => url('/'), 'k' => $code])];
+    }
 }

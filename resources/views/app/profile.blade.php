@@ -33,6 +33,10 @@
                     <button class="btn btn-primary">Aktifkan</button>
                 @endif
             </form>
+            <section class="card space-y-3 p-5" x-data="sambungHp()"><h2 class="font-bold">Aplikasi HP</h2>
+                <p class="text-muted">Masuk di aplikasi Android atau iOS tanpa mengetik kata sandi. Berguna juga bila Anda masuk lewat SSO.</p>
+                <template x-if="kode"><div><canvas x-init="gambarQr($el, tautan)" class="rounded-lg bg-white"></canvas><p class="mt-2">Pindai dengan kamera HP, atau ketik kode <b class="tabular-nums tracking-wider" x-text="kode"></b> di layar masuk aplikasi. Berlaku 5 menit dan sekali pakai.</p></div></template>
+                <button type="button" class="btn" x-on:click="buat()" :disabled="sibuk"><x-i name="smartphone" /> <span x-text="kode ? 'Buat kode baru' : 'Buat kode'"></span></button></section>
             <section class="card space-y-3 p-5" x-data><h2 class="font-bold">Kalender</h2>
                 <p class="text-muted">Tugas dan booking Anda bisa tampil di Google Calendar, Outlook, atau kalender HP. Salin alamat ini, lalu pilih "Tambah kalender dari URL".</p>
                 <button type="button" class="btn" x-on:click="salin(@js(\App\Http\Controllers\PublicSite\CalendarController::url($u, \App\Support\Tenant::get())))"><x-i name="copy" /> Salin alamat kalender</button>

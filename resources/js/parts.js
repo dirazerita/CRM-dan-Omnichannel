@@ -260,3 +260,8 @@ export const hitungMundur = (until) => ({
     get lewat() { return this.kini >= new Date(until).getTime(); },
     get sisa() { const s = Math.max(0, Math.floor((new Date(until).getTime() - this.kini) / 1000)); return [[Math.floor(s / 86400), 'hari'], [Math.floor(s / 3600) % 24, 'jam'], [Math.floor(s / 60) % 60, 'menit'], [s % 60, 'detik']]; },
 });
+
+export const sambungHp = () => ({
+    kode: '', tautan: '', sibuk: false,
+    async buat() { this.sibuk = true; this.kode = ''; try { const d = await api('/app/sambung-hp', 'POST'); this.tautan = d.link; this.kode = d.code; } catch (e) { kabar(e.message, true); } this.sibuk = false; },
+});

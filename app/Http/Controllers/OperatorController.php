@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Plan;
 use App\Models\Workspace;
+use App\Services\AppPush;
 use App\Services\Subscriptions;
 use App\Support\Audit;
 use App\Support\Quota;
@@ -27,7 +28,36 @@ class OperatorController extends Controller
             $use[$w->id] = Tenant::run($w, fn () => collect(Quota::LIMITS)->map(fn ($l, $k) => Quota::used($k))->all());
         }
 
-        return view('operator.index', ['rows' => $rows, 'use' => $use, 'plans' => Plan::orderBy('price')->get()]);
+        return view('operator.index', ['rows' => $rows, 'use' => $use, 'plans' => Plan::orderBy('price')->get(), 'push' => ['fcm' => ($c = AppPush::config())['fcm']['project_id'] ?? null, 'apns' => $c['apns']['bundle'] ?? null]]);
+    }
+
+    /** Kunci Firebase dan Apple untuk aplikasi HP. Berlaku untuk semua bisnis di server ini. */
+    public function push(Request $r)
+    {
+        $this->guard($r);
+        if ($r->boolean('uji')) {
+            abort_unless(AppPush::reachable($r->user()->id), 422, 'HP Anda belum terdaftar. Buka aplikasi HP dengan akun ini dan izinkan notifikasi, lalu coba lagi.');
+            AppPush::send([$r->user()->id], ['kind' => 'kabar', 'title' => 'Notifikasi uji', 'body' => 'Bila Anda membaca ini di HP, notifikasi seketika sudah jalan.']);
+
+            return $this->done('Notifikasi uji dikirim. Biasanya sampai dalam beberapa detik.');
+        }
+        $d = $r->validate(['fcm_app' => 'nullable|file|max:200', 'fcm_server' => 'nullable|file|max:50', 'apns_key' => 'nullable|file|max:20', 'apns_key_id' => 'required_with:apns_key|nullable|alpha_num|max:20', 'apns_team' => 'required_with:apns_key|nullable|alpha_num|max:20', 'apns_bundle' => 'required_with:apns_key|nullable|string|max:150']);
+        $new = [];
+        try {
+            isset($d['fcm_app']) && $new['app'] = AppPush::readApp((string) $r->file('fcm_app')->get());
+            isset($d['fcm_server']) && $new['fcm'] = AppPush::readServer((string) $r->file('fcm_server')->get());
+            isset($d['apns_key']) && $new['apns'] = AppPush::readApple((string) $r->file('apns_key')->get(), $d['apns_key_id'], $d['apns_team'], $d['apns_bundle']);
+        } catch (\RuntimeException $e) {
+            abort(422, $e->getMessage());
+        }
+        $all = $new + AppPush::config();
+        abort_if(isset($all['fcm']) !== isset($all['app']), 422, 'Unggah kedua berkas Firebase: google-services.json dan kunci akun layanan.');
+        abort_if(isset($all['fcm']) && $all['fcm']['project_id'] !== $all['app']['project_id'], 422, 'Kedua berkas Firebase berasal dari proyek yang berbeda.');
+        abort_unless($new, 422, 'Pilih berkasnya dulu.');
+        AppPush::save($new);
+        Audit::log('ubah', $r->user(), 'Mengubah kunci notifikasi aplikasi HP');
+
+        return $this->done('Kunci notifikasi disimpan. Buka ulang aplikasi HP supaya terdaftar.');
     }
 
     public function savePlan(Request $r, ?Plan $plan = null)

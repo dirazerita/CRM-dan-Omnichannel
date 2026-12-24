@@ -76,10 +76,36 @@ export const telepon = (init) => ({
         addEventListener('telepon-buka', () => { this.open = true; this.$nextTick(() => this.$refs.nomor?.focus()); });
         addEventListener('telepon-wa', (e) => this.panggilWa(e.detail));
         addEventListener('telepon-cek', () => this.muat());
-        if (this.mode === 'browser' && init.twilio) this.perangkat();
+        if ((this.mode === 'browser' || init.app) && init.twilio) this.perangkat();
+        if (init.app) this.dariAplikasi(init.app);
         addEventListener('beforeunload', (e) => { if (this.cur && this.cur.via === 'browser') e.preventDefault(); });
     },
     get jam() { return jam(this.detik); },
+    /** Dibuka dari aplikasi HP: langsung menelepon, atau mengangkat telepon yang berdering di notifikasi. */
+    async dariAplikasi(a) {
+        this.open = true;
+        await this.muat();
+        if (this.cur) return;
+        if (a.call) return this.panggil(a.call);
+        if (a.wa) return this.panggilWa({ conversation_id: a.wa });
+        if (!a.pick) return;
+        for (let i = 0; i < 12; i++) {
+            const r = this.ringing.find((x) => x.leg === a.pick);
+            if (!r) return kabar('Telepon ini sudah diterima petugas lain atau sudah ditutup.', true);
+            if (r.demo || r.kind === 'whatsapp' || this.masukTwilio) return this.angkat(r);
+            await new Promise((ok) => setTimeout(ok, 700));
+            await this.muat();
+        }
+        kabar('Suara belum tersambung. Coba angkat lagi.', true);
+    },
+    /** Beri tahu aplikasi HP supaya suara tetap jalan saat layar dikunci. */
+    lapor() {
+        const s = this.cur ? 'bicara' : this.ringing.length ? 'berdering' : 'siap';
+        if (s === this.lapor_) return;
+        this.lapor_ = s;
+        window.CrmHP?.keadaan?.(s);
+        window.webkit?.messageHandlers?.crm?.postMessage(s);
+    },
     async langkah() {
         if (this.mode !== 'off' || this.cur) await this.muat();
         setTimeout(() => this.langkah(), this.ringing.length || this.cur ? 2000 : 4000);
@@ -96,6 +122,7 @@ export const telepon = (init) => ({
         if (d.current?.answer && this.suara) await this.suara.jawaban(d.current.answer);
         if (init.record && this.suara && d.current?.since) this.suara.rekam();
         if (lama && !d.current) this.selesai(lama);
+        if (init.app) this.lapor();
     },
     async selesai(c) {
         this.detik = 0; this.muted = false; this.keypad = false; this.alih = null; this.dtmf = '';
@@ -117,11 +144,11 @@ export const telepon = (init) => ({
     },
     async setMode(m) {
         try {
-            if (m === 'browser') { try { (await navigator.mediaDevices.getUserMedia({ audio: true })).getTracks().forEach((t) => t.stop()); } catch { kabar('Mikrofon belum diizinkan. Telepon tetap menyala, tetapi suara Anda tidak akan terdengar.', true); } }
+            if (m === 'browser' || m === 'app') { try { (await navigator.mediaDevices.getUserMedia({ audio: true })).getTracks().forEach((t) => t.stop()); } catch { kabar('Mikrofon belum diizinkan. Telepon tetap menyala, tetapi suara Anda tidak akan terdengar.', true); } }
             const d = await api('/app/telepon/mode', 'POST', { mode: m });
             this.mode = d.mode;
-            if (m === 'browser' && init.twilio) this.perangkat(d.token); else { this.device?.destroy(); this.device = null; }
-            kabar({ off: 'Telepon dimatikan', browser: 'Siap menerima telepon di browser ini', hp: 'Telepon akan diteruskan ke HP Anda' }[m]);
+            if ((m === 'browser' || init.app) && init.twilio) this.perangkat(d.token); else { this.device?.destroy(); this.device = null; }
+            kabar({ off: 'Telepon dimatikan', browser: 'Siap menerima telepon di browser ini', hp: 'Telepon akan diteruskan ke nomor HP Anda', app: 'Telepon akan berdering di aplikasi ini' }[m]);
             this.muat();
         } catch (e) { kabar(e.message, true); }
     },
@@ -143,6 +170,7 @@ export const telepon = (init) => ({
                 this.muat();
             });
             await this.device.register();
+            if (init.app) await api('/app/telepon/siap', 'POST');
         } catch (e) { kabar(e.message, true); }
     },
     async angkat(r) {
@@ -168,8 +196,8 @@ export const telepon = (init) => ({
     async panggil(d) {
         if (this.cur) return kabar('Anda masih di telepon lain.', true);
         this.open = true; this.akhir = null; this.sibuk = true;
-        this.menungguSambung = this.mode === 'browser' && init.twilio;
-        try { this.cur = { ...(await api('/app/telepon/panggil', 'POST', { contact_id: d.contact_id || null, phone: d.phone || null, target_id: d.target_id || null })), others: [], via: this.mode === 'hp' ? 'hp' : 'browser' }; this.nomor = ''; } catch (e) { this.menungguSambung = false; kabar(e.message, true); }
+        this.menungguSambung = (this.mode === 'browser' || !!init.app) && init.twilio;
+        try { this.cur = { ...(await api('/app/telepon/panggil', 'POST', { contact_id: d.contact_id || null, phone: d.phone || null, target_id: d.target_id || null })), others: [], via: this.mode === 'hp' && !init.app ? 'hp' : 'browser' }; this.nomor = ''; } catch (e) { this.menungguSambung = false; kabar(e.message, true); }
         this.sibuk = false;
         this.muat();
     },
