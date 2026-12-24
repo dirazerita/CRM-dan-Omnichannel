@@ -175,7 +175,7 @@ class Resources
     {
         $m = ['won_value' => 'Nilai deal menang', 'won_count' => 'Jumlah deal menang', 'order_value' => 'Nilai pesanan lunas'];
 
-        return ['model' => M\Target::class, 'title' => 'Target penjualan', 'one' => 'target', 'back' => 'reports.index', 'order' => 'period', 'icon' => 'target', 'sub' => 'Pencapaian dan komisi terlihat di Laporan, tab Penjualan.',
+        return ['model' => M\Target::class, 'title' => 'Target penjualan', 'one' => 'target', 'back' => 'reports.index', 'order' => 'period', 'icon' => 'target', 'sub' => 'Pencapaian dan komisi terlihat di Laporan, tab Tim.',
             'cols' => ['Untuk' => fn ($r) => $r->user?->name ?? ($r->team ? 'Tim '.$r->team->name : 'Seluruh bisnis'), 'Bulan' => fn ($r) => waktu($r->period.'-01 12:00', 'F Y'), 'Ukuran' => fn ($r) => $m[$r->metric] ?? $r->metric, 'Target' => fn ($r) => $r->metric === 'won_count' ? angka($r->value) : rupiah($r->value), 'Komisi' => fn ($r) => $r->commission_rate > 0 ? angka($r->commission_rate, 1).'%' : '-'],
             'fields' => [['user_id', 'Untuk anggota', 'select', ['nullable', self::member()], ['options' => self::people('Seluruh bisnis')]], ['period', 'Bulan', 'month', 'required|date_format:Y-m'], ['metric', 'Ukuran', 'select', 'required|in:'.implode(',', array_keys($m)), ['options' => $m]], ['value', 'Target', 'number', 'required|numeric|min:1'], ['commission_rate', 'Komisi (persen)', 'number', 'nullable|numeric|min:0|max:100', ['step' => '0.1']]],
             'before' => fn ($d) => ['commission_rate' => $d['commission_rate'] ?? 0] + $d];
