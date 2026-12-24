@@ -17,7 +17,15 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v4
-      - run: ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease --stacktrace
+      # Maven Central kadang membatasi permintaan (429), jadi pengunduhan dicoba beberapa kali.
+      - run: |
+          for i in 1 2 3 4; do
+            ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease 2>&1 | tee /tmp/bangun.txt
+            [ ${PIPESTATUS[0]} -eq 0 ] && exit 0
+            grep -q 'Too Many Requests\|Could not resolve\|Could not GET' /tmp/bangun.txt || exit 1
+            sleep $((i * 45))
+          done
+          exit 1
       - uses: actions/upload-artifact@v4
         with:
           name: crm-android
@@ -42,6 +50,10 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v4
+      - name: Siapkan pustaka dan APK uji
+        working-directory: android
+        run: |
+          for i in 1 2 3 4 5; do ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest && exit 0; sleep $((i * 45)); done; exit 1
       - name: Nyalakan percepatan emulator
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
