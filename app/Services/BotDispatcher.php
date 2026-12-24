@@ -17,7 +17,7 @@ class BotDispatcher
     public static function handle(Conversation $c, Message $m, bool $isNew): bool
     {
         $noBot = ! empty($c->channel->def()['no_bot']);
-        if ($noBot || $c->kind === 'comment' || $c->kind === 'review') {
+        if ($noBot || in_array($c->kind, ['comment', 'review', 'group'], true)) {
             return false;
         }
         if ($c->assignee_id && ! $c->bot_state) {

@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.test.platform.app.InstrumentationRegistry
@@ -69,7 +70,8 @@ class AlurTest {
         r.onNodeWithTag("cari-kontak").performTextInput("Sari")
         tunggu("Sari Wulandari")
         r.onNodeWithText("Sari Wulandari").performClick()
-        tunggu("Riwayat")
+        r.waitUntilAtLeastOneExists(hasTestTag("detail-kontak"), 20_000)
+        r.onNodeWithTag("detail-kontak").performScrollToNode(hasText("Riwayat"))
         foto("5-kontak")
         r.onNodeWithContentDescription("Kembali").performClick()
 

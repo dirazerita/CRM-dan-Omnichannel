@@ -31,6 +31,7 @@ class Scheduler
                     'percakapan' => fn () => Conversations::housekeeping(),
                     'tugas' => fn () => self::taskReminders(),
                     'kanal' => fn () => self::poll(),
+                    'marketplace' => fn () => Marketplace::run(),
                     'webhook' => fn () => WebhookSender::retry(),
                     'booking' => fn () => Bookings::remind(),
                     'tagihan' => fn () => Orders::chase(),
@@ -134,7 +135,7 @@ class Scheduler
     {
         foreach (Workspace::all() as $ws) {
             Tenant::run($ws, function () {
-                foreach (Channel::where('is_demo', false)->whereIn('type', ['tiktok', 'shopee'])->get() as $c) {
+                foreach (Channel::where('is_demo', false)->whereIn('type', ['tiktok', 'shopee', 'x', 'microsoft365', 'google_review'])->get() as $c) {
                     try {
                         ChannelTypes::realDriver($c)->refreshToken();
                     } catch (\Throwable $e) {

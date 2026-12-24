@@ -384,12 +384,36 @@ class DemoSeeder extends Seeder
             }
         }
         $this->phone($contacts, $now);
+        $this->goods();
         Models\Visit::create(['user_id' => $this->u['sales']->id, 'contact_id' => $contacts[1]->id, 'purpose' => 'Antar contoh kopi', 'planned_at' => $now->copy()->addDays(1)]);
         foreach (Models\Conversation::where('status', 'resolved')->whereNotNull('last_inbound_at')->latest('id')->limit(12)->get() as $c) {
             \App\Ai\Assist::review($c);
         }
         Models\AdCost::create(['ad_id' => 'demo-ad-1', 'name' => 'Promo reseller akhir tahun', 'period' => $now->copy()->timezone('Asia/Jakarta')->format('Y-m'), 'cost' => 750000]);
         Models\CustomReport::create(['name' => 'Deal per sumber', 'user_id' => $this->u['owner']->id, 'config' => ['source' => 'deals', 'group' => 'source', 'metric' => 'sum:value', 'range' => '90d']]);
+    }
+
+    /** Variasi, gudang, carousel, formulir, dan grup WhatsApp untuk dicoba. */
+    private function goods(): void
+    {
+        $kaos = Models\Product::create(['sku' => 'KAOS', 'name' => 'Kaos Kopi Nusa', 'category' => 'Merchandise', 'price' => 95000, 'cost' => 52000, 'weight' => 220, 'description' => 'Kaos katun 24s, sablon depan.', 'stock' => 0]);
+        $a = Models\Warehouse::create(['name' => 'Gudang Bandung', 'city' => 'Bandung', 'address' => 'Jl. Contoh No. 10', 'phone' => '0220000001', 'is_main' => true]);
+        $b = Models\Warehouse::create(['name' => 'Gudang Surabaya', 'city' => 'Surabaya', 'address' => 'Jl. Contoh No. 25', 'phone' => '0310000002']);
+        foreach (['M / Hitam' => 14, 'L / Hitam' => 9, 'XL / Hitam' => 3, 'M / Krem' => 11, 'L / Krem' => 0] as $n => $q) {
+            $v = $kaos->variants()->create(['workspace_id' => $kaos->workspace_id, 'name' => $n, 'sku' => 'KAOS-'.strtoupper(substr(str_replace([' ', '/'], '', $n), 0, 4)), 'price' => str_starts_with($n, 'XL') ? 105000 : 95000, 'stock' => 0, 'position' => $kaos->variants()->count()]);
+            \App\Services\Stock::move($kaos, $v, $q, 'in', $a->id, null, 'Stok awal');
+        }
+        \App\Services\Stock::adopt($a);
+        foreach (Models\Product::whereNotNull('stock')->whereDoesntHave('variants')->orderBy('id')->limit(4)->get() as $p) {
+            if ($p->stock >= 10) {
+                \App\Services\Stock::transfer($p, null, $a->id, $b->id, intdiv($p->stock, 3));
+            }
+        }
+        $f = Models\WaForm::create(['channel_id' => $this->ch['whatsapp']->id, 'name' => 'Pesan kopi kantor', 'category' => 'LEAD_GENERATION', 'title' => 'Kopi untuk kantor', 'intro' => 'Kami siapkan penawaran sesuai kebutuhan kantor Anda.', 'body' => 'Halo {{nama_depan}}, isi kebutuhan kantor Anda di sini ya.', 'cta' => 'Isi kebutuhan', 'done_text' => 'Terima kasih {{nama_depan}}, tim kami segera mengirim penawaran.', 'settings' => ['tag' => 'Kantor'], 'fields' => [
+            ['key' => 'nama', 'label' => 'Nama Anda', 'type' => 'text', 'required' => true, 'page' => 1, 'save_to' => 'nama', 'options' => ''], ['key' => 'kota', 'label' => 'Kota', 'type' => 'text', 'required' => true, 'page' => 1, 'save_to' => 'kota', 'options' => ''],
+            ['key' => 'karyawan', 'label' => 'Jumlah karyawan', 'type' => 'select', 'required' => true, 'page' => 2, 'save_to' => null, 'options' => 'Kurang dari 20, 20 sampai 50, Lebih dari 50'], ['key' => 'mulai', 'label' => 'Mulai kapan', 'type' => 'date', 'required' => false, 'page' => 2, 'save_to' => null, 'options' => '']]]);
+        \App\Omni\WaForms::publish($f);
+        \App\Omni\WaGroups::create($this->ch['whatsapp'], 'Reseller Kopi Nusa', 'Info stok dan harga untuk reseller', true);
     }
 
     /** Call center latihan: antrean, menu suara, nomor, dan riwayat telepon. */

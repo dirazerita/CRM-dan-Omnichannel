@@ -26,24 +26,29 @@ class Orders
     public static function create(?Contact $contact, array $items, array $data = []): Order
     {
         $order = DB::transaction(function () use ($contact, $items, $data) {
-            $rows = [];
+            $rows = $need = $goods = [];
             foreach ($items as $i) {
                 $qty = (float) $i['qty'];
                 if ($qty <= 0) {
                     continue;
                 }
                 $p = ! empty($i['product_id']) ? Product::lockForUpdate()->find($i['product_id']) : null;
-                if ($p && ! $p->inStock($qty)) {
-                    throw ValidationException::withMessages(['items' => "Stok {$p->name} tinggal {$p->stock}."]);
+                $v = $p && ! empty($i['variant_id']) ? $p->variants()->lockForUpdate()->find($i['variant_id']) : null;
+                if ($p && ! $v && $p->variants()->where('is_active', true)->exists() && empty($data['loose'])) {
+                    throw ValidationException::withMessages(['items' => "Pilih variasi {$p->name} dulu."]);
                 }
+                $name = $p ? $p->name.($v ? ' - '.$v->name : '') : null;
+                // Pesanan marketplace sudah terjadi di sana, jadi tetap dicatat walau stok di sini kurang.
+                if ($p && empty($data['loose']) && ! ($v ?? $p)->inStock($qty + ($need[$p->id.':'.$v?->id] ?? 0))) {
+                    throw ValidationException::withMessages(['items' => "Stok {$name} tinggal ".($v ?? $p)->stock.'.']);
+                }
+                $need[$p?->id.':'.$v?->id] = ($need[$p?->id.':'.$v?->id] ?? 0) + $qty;
                 if (! $p && empty($i['name'])) {
                     continue;
                 }
                 // Harga selalu dari data produk; harga bebas hanya untuk baris tanpa produk atau bila petugas mengubahnya.
-                $rows[] = ['product_id' => $p?->id, 'name' => $p?->name ?? $i['name'], 'qty' => $qty, 'price' => (float) (! empty($data['trusted']) && isset($i['price']) ? $i['price'] : ($p?->price ?? $i['price'] ?? 0))];
-                if ($p && $p->stock !== null) {
-                    $p->decrement('stock', (int) $qty);
-                }
+                $rows[] = ['product_id' => $p?->id, 'variant_id' => $v?->id, 'name' => ! empty($data['loose']) && ! empty($i['name']) ? $i['name'] : ($name ?? $i['name']), 'qty' => $qty, 'price' => (float) (! empty($data['trusted']) && isset($i['price']) ? $i['price'] : ($v?->price ?? $p?->price ?? $i['price'] ?? 0))];
+                $goods[] = ['product' => $p, 'variant' => $v, 'qty' => $qty];
             }
             if (! $rows) {
                 throw ValidationException::withMessages(['items' => 'Pesanan belum berisi barang.']);
@@ -61,9 +66,10 @@ class Orders
             $tax = round(($sub - $disc) * (float) Tenant::setting('store.tax_rate', 0) / 100);
             $o = Order::create([
                 'number' => self::number(), 'token' => Str::random(32), 'contact_id' => $contact?->id, 'user_id' => auth()->id(), 'subtotal' => $sub, 'discount' => $disc, 'shipping_cost' => $ship, 'tax' => $tax,
-                'total' => $sub - $disc + $ship + $tax, 'voucher_code' => $code, 'points_used' => $points,
-            ] + array_intersect_key($data, array_flip(['conversation_id', 'deal_id', 'source', 'ship_name', 'ship_phone', 'ship_address', 'ship_city', 'courier', 'courier_service', 'note'])));
+                'total' => $sub - $disc + $ship + $tax, 'voucher_code' => $code, 'points_used' => $points, 'warehouse_id' => $data['warehouse_id'] ?? Stock::pick($goods, $data['ship_city'] ?? null)?->id,
+            ] + array_intersect_key($data, array_flip(['conversation_id', 'deal_id', 'source', 'ship_name', 'ship_phone', 'ship_address', 'ship_city', 'courier', 'courier_service', 'note', 'awb', 'channel_id', 'external_id', 'external_status'])));
             $o->items()->createMany($rows);
+            Stock::sell($o, ($data['source'] ?? '') === 'marketplace' ? 'marketplace' : 'sale');
             if ($points) {
                 Loyalty::add($contact, -$points, 'Dipakai di '.$o->number, $o);
             }
@@ -155,11 +161,7 @@ class Orders
             return;
         }
         if ($status === 'cancelled') {
-            foreach ($o->items as $i) {
-                if ($i->product && $i->product->stock !== null) {
-                    $i->product->increment('stock', (int) $i->qty);
-                }
-            }
+            Stock::restore($o);
             if ($o->points_used && $o->contact) {
                 Loyalty::add($o->contact, $o->points_used, 'Pengembalian poin '.$o->number, $o);
             }

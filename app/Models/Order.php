@@ -40,6 +40,16 @@ class Order extends Model
         return $this->belongsTo(Deal::class);
     }
 
+    public function warehouse()
+    {
+        return $this->belongsTo(Warehouse::class);
+    }
+
+    public function channel()
+    {
+        return $this->belongsTo(Channel::class);
+    }
+
     public function user()
     {
         return $this->belongsTo(User::class);

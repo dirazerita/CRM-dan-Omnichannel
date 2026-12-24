@@ -114,7 +114,7 @@ fun LayarDetailKontak(nav: NavController, id: Int) {
     val bening = ListItemDefaults.colors(containerColor = Color.Transparent)
     Halaman(m.data?.name ?: "Kontak", { nav.popBackStack() }, sub = m.data?.phone) { mod ->
         Isi(m, mod) { d ->
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            LazyColumn(Modifier.fillMaxSize().testTag("detail-kontak"), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 item {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                         Avatar(d.name, ukuran = 60.dp)

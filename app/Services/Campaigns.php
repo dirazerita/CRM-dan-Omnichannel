@@ -25,7 +25,7 @@ class Campaigns
             default => Contact::query(),
         };
 
-        return $q->whereNull('opted_out_at')->whereNull('blocked_at');
+        return $q->where('is_group', false)->whereNull('opted_out_at')->whereNull('blocked_at');
     }
 
     private static function reachable(Builder $q, ?Channel $ch): Builder
@@ -115,8 +115,9 @@ class Campaigns
         $t = $fallback ? null : $c->template;
         if ($t && $channel->type === 'whatsapp') {
             $v = array_map(fn ($x) => Template::render((string) $x, $ctx, $vars), array_values($c->variables ?? []));
-            $body = $t->render($v);
-            $payload['template'] = array_filter(['name' => $t->name, 'language' => $t->language, 'vars' => $v, 'header_type' => $t->header_type, 'header_media' => $c->media_path && in_array($t->header_type, ['IMAGE', 'VIDEO', 'DOCUMENT'], true) ? asset('storage/'.$c->media_path) : null]);
+            $x = $t->message($v, $c->media_path && in_array($t->header_type, ['IMAGE', 'VIDEO', 'DOCUMENT'], true) ? ['header_media' => asset('storage/'.$c->media_path)] : []);
+            $body = $x['body'];
+            $payload = $x['payload'];
         } else {
             $body = Template::render($r->variant === 'B' && $c->body_b ? $c->body_b : ($c->body ?: $c->template?->render(array_map(fn ($x) => Template::render((string) $x, $ctx, $vars), array_values($c->variables ?? [])))), $ctx, $vars);
             if ($link && ! str_contains($body, $link) && $channel->type !== 'email') {

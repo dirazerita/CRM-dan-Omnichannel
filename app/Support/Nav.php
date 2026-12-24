@@ -16,7 +16,7 @@ class Nav
             ['route' => 'quotes.index', 'label' => 'Penawaran', 'icon' => 'file-text', 'match' => 'quotes.*', 'can' => 'deals.view'],
             ['route' => 'tasks.index', 'label' => 'Tugas & kalender', 'short' => 'Tugas', 'icon' => 'calendar-check', 'match' => 'tasks.*'],
             ['route' => 'visits.index', 'label' => 'Kunjungan', 'icon' => 'map-pin', 'match' => 'visits.*', 'can' => 'deals.view'],
-            ['route' => 'forms.index', 'label' => 'Formulir lead', 'icon' => 'clipboard-list', 'match' => 'forms.*', 'can' => 'campaigns.view'],
+            ['route' => 'forms.index', 'label' => 'Formulir lead', 'icon' => 'clipboard-list', 'match' => 'forms.*|wa-forms.*', 'can' => 'campaigns.view'],
         ],
         'Layanan' => [
             ['route' => 'tickets.index', 'label' => 'Tiket', 'icon' => 'ticket', 'match' => 'tickets.*', 'can' => 'tickets.view'],
@@ -27,13 +27,13 @@ class Nav
         ],
         'Toko' => [
             ['route' => 'orders.index', 'label' => 'Pesanan', 'icon' => 'shopping-bag', 'match' => 'orders.*', 'can' => 'commerce.view'],
-            ['route' => 'products.index', 'label' => 'Produk', 'icon' => 'package', 'match' => 'products.*', 'can' => 'commerce.view'],
+            ['route' => 'products.index', 'label' => 'Produk', 'icon' => 'package', 'match' => 'products.*|stock.*|market.*', 'can' => 'commerce.view'],
             ['route' => 'bookings.index', 'label' => 'Booking', 'icon' => 'calendar-clock', 'match' => 'bookings.*', 'can' => 'commerce.view'],
             ['route' => 'loyalty.index', 'label' => 'Loyalti', 'icon' => 'gift', 'match' => 'loyalty.*', 'can' => 'commerce.view'],
         ],
         'Pemasaran & otomasi' => [
             ['route' => 'campaigns.index', 'label' => 'Broadcast', 'icon' => 'megaphone', 'match' => 'campaigns.*', 'can' => 'campaigns.view'],
-            ['route' => 'templates.index', 'label' => 'Template pesan', 'icon' => 'layout-template', 'match' => 'templates.*', 'can' => 'campaigns.view'],
+            ['route' => 'templates.index', 'label' => 'Template & grup', 'icon' => 'layout-template', 'match' => 'templates.*|wa-groups.*', 'can' => 'campaigns.view'],
             ['route' => 'automation.index', 'label' => 'Otomasi', 'icon' => 'zap', 'match' => 'automation.*', 'can' => 'automation.edit'],
             ['route' => 'flows.index', 'label' => 'Alur bot', 'icon' => 'workflow', 'match' => 'flows.*', 'can' => 'automation.edit'],
             ['route' => 'ai.index', 'label' => 'Agen AI', 'icon' => 'bot', 'match' => 'ai.*', 'can' => 'automation.edit'],

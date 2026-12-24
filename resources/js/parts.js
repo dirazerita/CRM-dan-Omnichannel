@@ -35,7 +35,9 @@ export const kanban = (cfg) => ({
 export const itemsEditor = (rows, products, opt = {}) => ({
     rows: rows.length ? rows : [{ product_id: '', name: '', qty: 1, price: 0, discount: 0 }], products, discount: opt.discount || 0, tax: opt.tax || 0, shipping: opt.shipping || 0,
     add() { this.rows.push({ product_id: '', name: '', qty: 1, price: 0, discount: 0 }); },
-    pick(r) { const p = this.products.find((x) => String(x.id) === String(r.product_id)); if (p) { r.name = p.name; r.price = p.price; } },
+    opsi(r) { return this.products.find((x) => String(x.id) === String(r.product_id))?.variants || []; },
+    pilihVariasi(r) { const v = this.opsi(r).find((x) => String(x.id) === String(r.variant_id)); const p = this.products.find((x) => String(x.id) === String(r.product_id)); if (v) { r.name = p.name + ' - ' + v.name; r.price = v.price; } },
+    pick(r) { r.variant_id = ''; const p = this.products.find((x) => String(x.id) === String(r.product_id)); if (p) { r.name = p.name; r.price = p.price; } },
     line(r) { return r.qty * r.price * (1 - (r.discount || 0) / 100); },
     get sub() { return this.rows.reduce((a, r) => a + this.line(r), 0); },
     get taxed() { return Math.max(0, this.sub - this.discount) * (this.tax / 100); },
@@ -78,7 +80,10 @@ export const fieldsEditor = (rows) => ({
 export const store = (cfg) => ({
     products: cfg.products, cart: {}, q: '', cat: '', step: 'toko', kota: '', dest: '', destId: '', dests: [], rates: [], rate: null, busy: false,
     init() { if (cfg.add && this.find(cfg.add)) this.plus(this.find(cfg.add)); },
-    find(id) { return this.products.find((p) => p.id === Number(id)); },
+    find(id) { const [a, b] = String(id).split('-'); const p = this.products.find((x) => x.id === Number(a)); const v = b && p?.variants.find((x) => x.id === Number(b)); return v ? { ...p, id: `${p.id}-${v.id}`, name: `${p.name} - ${v.name}`, price: v.price, stock: v.stock, weight: v.weight ?? p.weight } : p; },
+    pilih: {},
+    jual(p) { return p.variants.length ? (this.pilih[p.id] ? this.find(this.pilih[p.id]) : null) : p; },
+    harga(p) { const j = this.jual(p); if (j) return this.rp(j.price); const a = p.variants.map((v) => v.price); return Math.min(...a) === Math.max(...a) ? this.rp(a[0]) : this.rp(Math.min(...a)) + ' - ' + this.rp(Math.max(...a)); },
     get shown() { const q = this.q.toLowerCase(); return this.products.filter((p) => (!this.cat || p.category === this.cat) && (!q || p.name.toLowerCase().includes(q))); },
     get lines() { return Object.entries(this.cart).filter(([, n]) => n > 0).map(([id, n]) => ({ ...this.find(id), n })); },
     get sub() { return this.lines.reduce((a, l) => a + l.price * l.n, 0); },

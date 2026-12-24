@@ -30,7 +30,7 @@ class WebhookController extends Controller
             }
             abort_if($r->isMethod('get'), 404);
             abort_unless($driver->verify($r), 403, 'Tanda tangan webhook tidak cocok.');
-            $payload = $r->all();
+            $payload = method_exists($driver, 'payload') ? $driver->payload($r) : $r->all();
             $log = WebhookLog::create(['workspace_id' => $ch->workspace_id, 'channel_id' => $ch->id, 'driver' => $ch->type, 'payload' => Str::limit(json_encode($payload, JSON_UNESCAPED_UNICODE), 60000, '')]);
             defer(function () use ($ch, $payload, $log) {
                 try {

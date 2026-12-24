@@ -73,6 +73,15 @@ class Inbound
         }
 
         Media::fetch($message, $channel);
+        if (isset($message->payload['form_token'])) {
+            WaForms::received($c, $message);
+        }
+        if ($in->kind === 'group') {
+            Notifier::conversation($c, $c->contact->name, $message->preview());
+
+            return $message;
+        }
+        Transcripts::write($message);
         $contact = $c->contact;
         if ($isNewContact) {
             self::enrich($channel, $contact, $c);
@@ -99,6 +108,26 @@ class Inbound
         }
 
         return $message;
+    }
+
+    /** Simpan chat lama apa adanya: tanpa bot, tanpa pemberitahuan, tanpa tanda belum dibaca. */
+    public static function archive(Channel $channel, InboundMessage $in): bool
+    {
+        if ($in->userId === '' || ! $in->externalId || Message::where('channel_id', $channel->id)->where('external_id', $in->externalId)->exists()) {
+            return false;
+        }
+        [$contact, $identity] = self::resolveContact($channel, $in);
+        $c = Conversation::where('channel_id', $channel->id)->where('contact_id', $contact->id)->where('kind', 'dm')->oldest('id')->first()
+            ?? Conversation::create(['channel_id' => $channel->id, 'contact_id' => $contact->id, 'contact_identity_id' => $identity->id, 'kind' => 'dm', 'team_id' => $channel->team_id, 'status' => 'resolved', 'resolved_at' => $in->at ?? now(), 'bot_active' => false]);
+        $m = self::store($c, $channel, $in, $in->isEcho ? 'out' : 'in');
+        $at = $in->at ?? now();
+        $m->timestamps = false;
+        $m->forceFill(['created_at' => $at, 'updated_at' => $at, 'payload' => array_merge($m->payload ?? [], ['via' => 'riwayat'])])->save();
+        if (! $c->last_message_at || $c->last_message_at->lt($at)) {
+            $c->update(['last_message_at' => $at, 'last_preview' => $m->preview(), 'last_direction' => $m->direction] + ($in->isEcho ? [] : ['last_inbound_at' => $at]));
+        }
+
+        return true;
     }
 
     /** @return array{0:Contact,1:ContactIdentity,2:bool} */
@@ -140,7 +169,7 @@ class Inbound
             $refs = $in->meta['references'] ?? [];
             $id = $refs ? Message::where('channel_id', $channel->id)->whereIn('external_id', $refs)->value('conversation_id') : null;
             $c = $id ? Conversation::find($id) : null;
-        } elseif ($in->kind === 'comment') {
+        } elseif ($in->kind === 'comment' || $in->kind === 'review') {
             $c = (clone $q)->where('external_id', $in->threadId)->latest('id')->first();
         } else {
             $c = (clone $q)->latest('id')->first();
@@ -217,7 +246,7 @@ class Inbound
         Sla::startWaiting($c);
         $c->save();
         $contact->fill(['last_inbound_at' => now()]);
-        if (! $contact->phone && Tenant::setting('inbox.capture_phone', true) && ($found = Phone::find($in->text)) && ! Contact::where('phone', $found)->exists()) {
+        if ($in->kind !== 'group' && ! $contact->phone && Tenant::setting('inbox.capture_phone', true) && ($found = Phone::find($in->text)) && ! Contact::where('phone', $found)->exists()) {
             $contact->phone = $found;
         }
         $contact->save();

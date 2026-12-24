@@ -16,11 +16,11 @@ class PagesTest extends TestCase
     private const BRAND = 'Dibuat Oleh : Harindra Darmawan. Powered By';
 
     /** Alamat data yang butuh isian khusus dan dites di tempat lain. */
-    private const SKIP = ['app/telepon/{call}/suara/{what}', 'app/simulator/pesan'];
+    private const SKIP = ['app/telepon/{call}/suara/{what}', 'app/simulator/pesan', 'app/pesanan/label', 'app/kanal/oauth/balik'];
 
     private function id(string $param, string $uri): mixed
     {
-        $class = ['dialer' => Models\Dialer::class, 'call' => Models\Call::class, 'conversation' => Models\Conversation::class, 'contact' => Models\Contact::class, 'company' => Models\Company::class, 'deal' => Models\Deal::class, 'quote' => Models\Quote::class, 'form' => Models\LeadForm::class, 'ticket' => Models\Ticket::class, 'article' => Models\KbArticle::class, 'order' => Models\Order::class, 'campaign' => Models\Campaign::class, 'rule' => Models\AutomationRule::class, 'flow' => Models\Flow::class, 'agent' => Models\AiAgent::class, 'channel' => Models\Channel::class][$param] ?? null;
+        $class = ['waForm' => Models\WaForm::class, 'group' => Models\WaGroup::class, 'dialer' => Models\Dialer::class, 'call' => Models\Call::class, 'conversation' => Models\Conversation::class, 'contact' => Models\Contact::class, 'company' => Models\Company::class, 'deal' => Models\Deal::class, 'quote' => Models\Quote::class, 'form' => Models\LeadForm::class, 'ticket' => Models\Ticket::class, 'article' => Models\KbArticle::class, 'order' => Models\Order::class, 'campaign' => Models\Campaign::class, 'rule' => Models\AutomationRule::class, 'flow' => Models\Flow::class, 'agent' => Models\AiAgent::class, 'channel' => Models\Channel::class][$param] ?? null;
 
         return match (true) {
             str_contains($uri, '{resource}') => null,
@@ -124,7 +124,7 @@ class PagesTest extends TestCase
         $this->assertAuthenticated();
         $n = 0;
         foreach (\Illuminate\Support\Facades\Route::getRoutes() as $x) {
-            if (! in_array('GET', $x->methods(), true) || ! str_starts_with($x->uri(), 'app') || str_contains($x->uri(), '{') || in_array($x->uri(), ['app/simulator/pesan', 'app/inbox/daftar'], true)) {
+            if (! in_array('GET', $x->methods(), true) || ! str_starts_with($x->uri(), 'app') || str_contains($x->uri(), '{') || in_array($x->uri(), ['app/simulator/pesan', 'app/inbox/daftar', 'app/pesanan/label'], true)) {
                 continue;
             }
             Tenant::set(null);

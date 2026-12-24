@@ -35,7 +35,7 @@ class ContactController extends Controller
 {
     private function query(Request $r)
     {
-        $q = Contact::query()->search($r->query('q'));
+        $q = Contact::where('is_group', false)->search($r->query('q'));
         if ($seg = $r->integer('segment')) {
             $s = Segment::find($seg);
             $s && ContactFilter::apply($q, $s->rules ?? [], $s->match);

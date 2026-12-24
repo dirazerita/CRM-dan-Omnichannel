@@ -18,6 +18,11 @@ class Product extends Model
         return $this->image_path ? asset('storage/'.$this->image_path) : null;
     }
 
+    public function variants()
+    {
+        return $this->hasMany(ProductVariant::class)->orderBy('position')->orderBy('id');
+    }
+
     public function inStock(float $qty = 1): bool
     {
         return $this->stock === null || $this->stock >= $qty;

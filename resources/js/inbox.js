@@ -9,7 +9,7 @@ export const inbox = (cfg) => ({
     c: null, msgs: [], id: cfg.open || null, detail: false, pane: 'chat', opening: false,
     // penulisan
     text: '', mode: 'reply', files: [], reply: null, sending: false, opts: [], showOpts: false, when: '', slash: null, slashIdx: 0, canned: cfg.canned, macros: cfg.macros, agents: cfg.agents, meta: cfg.meta,
-    suggestion: null, thinking: '', rec: null, recSec: 0, undo: null, drafts: {}, others: [], tplOpen: false, tpl: null, tplVars: [],
+    suggestion: null, thinking: '', rec: null, recSec: 0, undo: null, drafts: {}, others: [], tplOpen: false, formOpen: false, tpl: null, tplVars: [],
     make: { type: '', title: '', value: '', due_at: '', items: [] },
     products: cfg.products, close: { category: '', note: '' },
 
@@ -72,7 +72,7 @@ export const inbox = (cfg) => ({
     },
     async buka(id, push = true) {
         if (this.id) this.drafts[this.id] = this.text;
-        this.id = id; this.pane = 'chat'; this.opening = true; this.suggestion = null; this.reply = null; this.files = []; this.showOpts = false; this.opts = []; this.when = ''; this.tplOpen = false; this.slash = null;
+        this.id = id; this.pane = 'chat'; this.opening = true; this.suggestion = null; this.reply = null; this.files = []; this.showOpts = false; this.opts = []; this.when = ''; this.tplOpen = false; this.formOpen = false; this.slash = null;
         this.text = this.drafts[id] || ''; this.mode = 'reply';
         if (push) history.pushState({}, '', `${base}?c=${id}`);
         try {
@@ -147,6 +147,9 @@ export const inbox = (cfg) => ({
     async kirimTemplate() {
         try { const d = await api(`${base}/${this.id}/pesan`, 'POST', { mode: 'template', template_id: this.tpl.id, vars: this.tplVars }); this.msgs.push(...d.messages); Object.assign(this.c, d.c); this.tplOpen = false; this.gulung(); setTimeout(() => this.sinkron(), 900); } catch (e) { kabar(e.message, true); }
     },
+    async kirimForm(f) {
+        try { const d = await api(`${base}/${this.id}/pesan`, 'POST', { mode: 'form', form_id: f.id }); this.msgs.push(...d.messages); Object.assign(this.c, d.c); this.formOpen = false; this.gulung(); setTimeout(() => this.sinkron(), 900); } catch (e) { kabar(e.message, true); }
+    },
     pilihTemplate(t) { this.tpl = t; this.tplVars = Array.from({ length: t.vars }, (_, i) => this.isi(t.examples?.[i] || (i === 0 ? '{{nama_depan}}' : ''))); },
     tplPreview() { return (this.tpl?.body || '').replace(/\{\{(\d+)\}\}/g, (_, n) => this.tplVars[n - 1] || `{{${n}}}`); },
 
@@ -155,7 +158,7 @@ export const inbox = (cfg) => ({
         try {
             const d = await api(`${base}/${this.id}/aksi`, 'POST', { type, value, ...extra });
             if (d.c) Object.assign(this.c, d.c);
-            if (d.messages) d.messages.forEach((m) => this.msgs.some((x) => x.id === m.id) || this.msgs.push(m));
+            if (d.messages) d.messages.forEach((m) => { const n = this.msgs.findIndex((x) => x.id === m.id); if (n < 0) this.msgs.push(m); else this.msgs[n] = m; });
             if (d.text) kabar(d.text);
             this.gulung(); this.muat();
             if (d.next && cfg.autoNext) this.berikutnya();
@@ -200,13 +203,20 @@ export const simulator = (cfg) => ({
     channel: cfg.channel, who: cfg.who, name: 'Budi Santoso', phone: '081298765432', text: '', msgs: [], busy: false, ad: false,
     init() { this.muat(); this._t = setInterval(() => document.hidden || this.muat(), 2500); this.$watch('channel', () => { this.msgs = []; this.muat(); }); },
     destroy() { clearInterval(this._t); },
-    async muat() { try { const d = await api(`${cfg.url}/pesan?channel=${this.channel}&who=${encodeURIComponent(this.who)}`); const n = this.msgs.length; this.msgs = d.messages; if (d.messages.length !== n) this.$nextTick(() => (this.$refs.t.scrollTop = 1e6)); } catch { /* coba lagi */ } },
+    async muat() { try { const d = await api(`${cfg.url}/pesan?channel=${this.channel}&who=${encodeURIComponent(this.who)}&phone=${encodeURIComponent(this.phone)}&name=${encodeURIComponent(this.name)}`); const n = this.msgs.length; this.msgs = d.messages; if (d.messages.length !== n) this.$nextTick(() => (this.$refs.t.scrollTop = 1e6)); } catch { /* coba lagi */ } },
     async kirim(choice = null) {
         const text = choice ? choice.title : this.text.trim();
         if (!text) return;
         this.busy = true; this.text = '';
         try { await api(cfg.url, 'POST', { channel: this.channel, who: this.who, name: this.name, phone: this.phone, text, choice: choice?.id || null, ad: this.ad }); await this.muat(); } catch (e) { kabar(e.message, true); }
         this.busy = false;
+    },
+    form: null, jawab: {}, hal: 0,
+    bukaForm(f) { this.form = f; this.jawab = Object.fromEntries(f.fields.map((x) => [x.key, x.type === 'multi' ? [] : x.type === 'checkbox' ? false : ''])); this.hal = 0; window.bukaModal('isi-formulir'); },
+    get halaman() { return [...new Set((this.form?.fields || []).map((x) => x.page || 1))].sort((a, b) => a - b); },
+    async kirimForm() {
+        if (this.hal < this.halaman.length - 1) { this.hal++; return; }
+        try { await api(cfg.url, 'POST', { channel: this.channel, who: this.who, name: this.name, phone: this.phone, text: 'Formulir', form: this.jawab, form_token: this.form.token }); window.dispatchEvent(new CustomEvent('tutup')); await this.muat(); } catch (e) { kabar(e.message, true); }
     },
     baru() { this.who = 'sim-' + Math.random().toString(36).slice(2, 8); this.name = ['Sari Wulandari', 'Andi Pratama', 'Dewi Lestari', 'Rizky Maulana', 'Putri Ayu'][Math.floor(Math.random() * 5)]; this.phone = '0812' + Math.floor(1e7 + Math.random() * 9e7); this.msgs = []; this.muat(); },
 });

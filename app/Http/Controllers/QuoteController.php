@@ -30,8 +30,8 @@ class QuoteController extends Controller
 
     private function form(?Quote $q, ?Deal $deal = null)
     {
-        return view('quotes.form', ['q' => $q, 'deal' => $deal, 'contacts' => Contact::orderBy('name')->limit(1000)->pluck('name', 'id'), 'products' => Product::where('is_active', true)->orderBy('name')->get(['id', 'name', 'price']), 'limit' => $this->limit(),
-            'rows' => ($q?->items ?? $deal?->items ?? collect())->map(fn ($i) => ['product_id' => $i->product_id ?? '', 'name' => $i->name, 'qty' => (float) $i->qty, 'price' => (float) $i->price, 'discount' => (float) $i->discount])->values()]);
+        return view('quotes.form', ['q' => $q, 'deal' => $deal, 'contacts' => Contact::orderBy('name')->limit(1000)->pluck('name', 'id'), 'products' => OrderController::goods(), 'limit' => $this->limit(),
+            'rows' => ($q?->items ?? $deal?->items ?? collect())->map(fn ($i) => ['product_id' => $i->product_id ?? '', 'variant_id' => $i->variant_id ?? '', 'name' => $i->name, 'qty' => (float) $i->qty, 'price' => (float) $i->price, 'discount' => (float) $i->discount])->values()]);
     }
 
     private function limit(): float
@@ -51,13 +51,13 @@ class QuoteController extends Controller
 
     private function fill(Request $r, Quote $q): Quote
     {
-        $d = $r->validate(['title' => 'required|string|max:190', 'contact_id' => ['required', $this->own('contacts')], 'deal_id' => ['nullable', $this->own('deals')], 'intro' => 'nullable|string|max:5000', 'terms' => 'nullable|string|max:5000', 'discount' => 'nullable|numeric|min:0', 'tax_rate' => 'nullable|numeric|between:0,100', 'valid_until' => 'nullable|date', 'items' => 'required|array|min:1|max:100', 'items.*.product_id' => ['nullable', $this->own('products')], 'items.*.name' => 'required|string|max:190', 'items.*.qty' => 'required|numeric|min:0.01', 'items.*.price' => 'required|numeric|min:0', 'items.*.discount' => 'nullable|numeric|between:0,100'], ['items.*.name.required' => 'Nama barang wajib diisi.']);
+        $d = $r->validate(['title' => 'required|string|max:190', 'contact_id' => ['required', $this->own('contacts')], 'deal_id' => ['nullable', $this->own('deals')], 'intro' => 'nullable|string|max:5000', 'terms' => 'nullable|string|max:5000', 'discount' => 'nullable|numeric|min:0', 'tax_rate' => 'nullable|numeric|between:0,100', 'valid_until' => 'nullable|date', 'items' => 'required|array|min:1|max:100', 'items.*.variant_id' => 'nullable|integer', 'items.*.product_id' => ['nullable', $this->own('products')], 'items.*.name' => 'required|string|max:190', 'items.*.qty' => 'required|numeric|min:0.01', 'items.*.price' => 'required|numeric|min:0', 'items.*.discount' => 'nullable|numeric|between:0,100'], ['items.*.name.required' => 'Nama barang wajib diisi.']);
         $q->fill(collect($d)->except('items')->all());
         $q->discount = $d['discount'] ?? 0;
         $q->tax_rate = $d['tax_rate'] ?? 0;
         $q->save();
         $q->items()->delete();
-        $q->items()->createMany(collect($d['items'])->map(fn ($i) => ['product_id' => $i['product_id'] ?? null, 'name' => $i['name'], 'qty' => $i['qty'], 'price' => $i['price'], 'discount' => $i['discount'] ?? 0])->all());
+        $q->items()->createMany(collect($d['items'])->map(fn ($i) => ['product_id' => $i['product_id'] ?? null, 'variant_id' => ($i['product_id'] ?? null) ? ($i['variant_id'] ?? null) : null, 'name' => $i['name'], 'qty' => $i['qty'], 'price' => $i['price'], 'discount' => $i['discount'] ?? 0])->all());
         $q->recalculate();
 
         return $q->fresh('items');
@@ -136,7 +136,7 @@ class QuoteController extends Controller
                 $n = $q->replicate(['order_id', 'approved_by', 'sent_at', 'viewed_at', 'accepted_at', 'signed_name', 'signature', 'signed_ip']);
                 $last = (int) preg_replace('/\D/', '', (string) Quote::latest('id')->value('number'));
                 $n->fill(['number' => 'QUO-'.str_pad((string) ($last + 1), 5, '0', STR_PAD_LEFT), 'token' => Str::random(32), 'status' => 'draft', 'views' => 0, 'revision' => 1])->save();
-                $n->items()->createMany($q->items->map(fn ($i) => $i->only('product_id', 'name', 'qty', 'price', 'discount'))->all());
+                $n->items()->createMany($q->items->map(fn ($i) => $i->only('product_id', 'variant_id', 'name', 'qty', 'price', 'discount'))->all());
 
                 return redirect()->route('quotes.edit', $n)->with('ok', 'Disalin menjadi '.$n->number);
         }
@@ -145,7 +145,7 @@ class QuoteController extends Controller
 
     public static function toOrder(Quote $q): \App\Models\Order
     {
-        $o = Orders::create($q->contact, $q->items->map(fn ($i) => ['product_id' => $i->product_id, 'name' => $i->name, 'qty' => $i->qty, 'price' => $i->price * (1 - $i->discount / 100)])->all(), ['trusted' => true, 'discount' => $q->discount, 'deal_id' => $q->deal_id, 'source' => 'penawaran']);
+        $o = Orders::create($q->contact, $q->items->map(fn ($i) => ['product_id' => $i->product_id, 'variant_id' => $i->variant_id, 'name' => $i->name, 'qty' => $i->qty, 'price' => $i->price * (1 - $i->discount / 100)])->all(), ['trusted' => true, 'discount' => $q->discount, 'deal_id' => $q->deal_id, 'source' => 'penawaran']);
         // Pajak mengikuti penawaran yang disetujui pelanggan, bukan pengaturan toko.
         $o->update(['tax' => $q->tax, 'total' => $q->total]);
         $q->update(['order_id' => $o->id]);

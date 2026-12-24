@@ -178,6 +178,22 @@ Route::prefix('app')->middleware(['auth', 'ws'])->group(function () {
         Route::delete('{form}', 'destroy')->middleware('izin:campaigns.send')->name('forms.destroy');
     });
 
+    Route::prefix('formulir-wa')->middleware('izin:campaigns.view')->controller(C\WaFormController::class)->group(function () {
+        Route::get('/', 'index')->name('wa-forms.index');
+        Route::post('/', 'store')->middleware('izin:campaigns.send')->name('wa-forms.store');
+        Route::get('{waForm}', 'edit')->name('wa-forms.edit');
+        Route::put('{waForm}', 'update')->middleware('izin:campaigns.send')->name('wa-forms.update');
+        Route::post('{waForm}/terbit', 'publish')->middleware('izin:campaigns.send')->name('wa-forms.publish');
+        Route::delete('{waForm}', 'destroy')->middleware('izin:campaigns.send')->name('wa-forms.destroy');
+    });
+
+    Route::prefix('grup-wa')->middleware('izin:campaigns.view')->controller(C\WaGroupController::class)->group(function () {
+        Route::get('/', 'index')->name('wa-groups.index');
+        Route::post('/', 'store')->middleware('izin:campaigns.send')->name('wa-groups.store');
+        Route::get('{group}/buka', 'open')->middleware('izin:inbox.view')->name('wa-groups.open');
+        Route::post('{group}', 'act')->middleware('izin:campaigns.send')->name('wa-groups.act');
+    });
+
     Route::prefix('tiket')->middleware('izin:tickets.view')->controller(C\TicketController::class)->group(function () {
         Route::get('/', 'index')->name('tickets.index');
         Route::post('/', 'store')->name('tickets.store');
@@ -263,8 +279,23 @@ Route::prefix('app')->middleware(['auth', 'ws'])->group(function () {
             Route::put('{product}', 'save')->middleware('izin:commerce.edit')->name('products.update');
             Route::delete('{product}', 'destroy')->middleware('izin:commerce.edit')->name('products.destroy');
         });
+        Route::prefix('gudang')->controller(C\StockController::class)->group(function () {
+            Route::get('/', 'index')->name('stock.index');
+            Route::middleware('izin:commerce.edit')->group(function () {
+                Route::post('/', 'warehouse')->name('stock.warehouse');
+                Route::put('{warehouse}', 'warehouse')->name('stock.warehouse.update');
+                Route::post('ubah', 'adjust')->name('stock.adjust');
+                Route::post('pindah', 'transfer')->name('stock.transfer');
+            });
+        });
+        Route::prefix('marketplace')->controller(C\MarketController::class)->group(function () {
+            Route::get('/', 'index')->name('market.index');
+            Route::post('{channel}', 'act')->middleware('izin:commerce.edit')->name('market.act');
+            Route::post('barang/{link}', 'link')->middleware('izin:commerce.edit')->name('market.link');
+        });
         Route::prefix('pesanan')->controller(C\OrderController::class)->group(function () {
             Route::get('/', 'index')->name('orders.index');
+            Route::get('label', 'labels')->name('orders.labels');
             Route::get('baru', 'create')->middleware('izin:commerce.edit')->name('orders.create');
             Route::post('/', 'store')->middleware('izin:commerce.edit')->name('orders.store');
             Route::get('{order}', 'show')->name('orders.show');
@@ -297,6 +328,7 @@ Route::prefix('app')->middleware(['auth', 'ws'])->group(function () {
         Route::get('/', 'index')->name('templates.index');
         Route::post('/', 'save')->middleware('izin:campaigns.send')->name('templates.store');
         Route::post('sinkron', 'sync')->middleware('izin:campaigns.send')->name('templates.sync');
+        Route::post('gambar', 'image')->middleware('izin:campaigns.send')->name('templates.image');
         Route::put('{template}', 'save')->middleware('izin:campaigns.send')->name('templates.update');
         Route::post('{template}/ajukan', 'submit')->middleware('izin:campaigns.send')->name('templates.submit');
         Route::delete('{template}', 'destroy')->middleware('izin:campaigns.send')->name('templates.destroy');
@@ -339,6 +371,7 @@ Route::prefix('app')->middleware(['auth', 'ws'])->group(function () {
             Route::post('pertanyaan/{question}', 'question')->name('ai.questions');
             Route::get('log', 'logs')->name('ai.logs');
             Route::post('kunci', 'provider')->middleware('izin:settings.manage')->name('ai.provider');
+        Route::post('suara', 'voice')->middleware('izin:settings.manage')->name('ai.voice');
         });
     });
     Route::post('ai/tindakan/{action}', [C\AiController::class, 'decide'])->middleware('izin:ai.approve')->name('ai.decide');
@@ -356,9 +389,12 @@ Route::prefix('app')->middleware(['auth', 'ws'])->group(function () {
         Route::get('/', 'index')->name('channels.index');
         Route::get('baru/{type}', 'create')->name('channels.create');
         Route::post('/', 'store')->name('channels.store');
+        Route::get('oauth/balik', 'oauth')->name('channels.oauth');
         Route::get('{channel}', 'edit')->name('channels.edit');
+        Route::post('{channel}/hubungkan', 'connect')->name('channels.connect');
         Route::put('{channel}', 'update')->name('channels.update');
         Route::post('{channel}/uji', 'test')->name('channels.test');
+        Route::post('{channel}/riwayat', 'coexist')->name('channels.coexist');
         Route::post('{channel}/panggilan', 'calling')->name('channels.calling');
         Route::delete('{channel}', 'destroy')->name('channels.destroy');
     });

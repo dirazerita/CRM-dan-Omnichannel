@@ -173,6 +173,24 @@ class AiController extends Controller
         return view('ai.logs', ['rows' => AiRun::with('agent', 'conversation.contact')->when($r->query('status'), fn ($q, $v) => $q->where('status', $v))->when($r->query('agen'), fn ($q, $v) => $q->where('ai_agent_id', $v))->latest('id')->paginate(30)->withQueryString(), 'agents' => AiAgent::pluck('name', 'id')]);
     }
 
+    /** Penyedia suara ke teks, terpisah dari model bahasa. */
+    public function voice(Request $r)
+    {
+        $ws = Tenant::get();
+        if ($r->boolean('clear')) {
+            $ws->putSecrets(['ai.stt_key' => null]);
+
+            return $this->done('Suara ke teks dimatikan');
+        }
+        $d = $r->validate(['url' => 'nullable|url:https|max:300', 'model' => 'required|string|max:120', 'key' => 'nullable|string|max:500', 'lang' => 'nullable|alpha|max:5']);
+        $ws->putSettings(['ai.stt_url' => $d['url'] ?? null, 'ai.stt_model' => $d['model'], 'ai.stt_lang' => $d['lang'] ?? 'id']);
+        if (filled($d['key'] ?? null)) {
+            $ws->putSecrets(['ai.stt_key' => trim($d['key'])]);
+        }
+
+        return $this->done('Disimpan. Kirim satu pesan suara untuk mencobanya.');
+    }
+
     public function provider(Request $r)
     {
         $d = $r->validate(['provider' => 'required|in:anthropic,compatible', 'model' => 'nullable|string|max:120', 'base_url' => 'nullable|required_if:provider,compatible|url:https|max:300', 'effort' => 'nullable|in:low,medium,high', 'key' => 'nullable|string|max:500', 'clear' => 'boolean']);

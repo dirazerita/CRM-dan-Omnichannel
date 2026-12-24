@@ -53,7 +53,7 @@ class InboxController extends Controller
             'cfg' => [
                 'open' => $r->integer('c') ?: null, 'filters' => array_filter($r->only('view', 'channel', 'q', 'label', 'assignee')), 'views' => SavedView::where('entity', 'inbox')->where(fn ($q) => $q->whereNull('user_id')->orWhere('user_id', $u->id))->get(['id', 'name', 'filters']),
                 'canned' => CannedResponse::where(fn ($q) => $q->whereNull('user_id')->orWhere('user_id', $u->id))->orderBy('shortcut')->get(['id', 'shortcut', 'title', 'body']), 'macros' => Macro::orderBy('name')->get(['id', 'name']),
-                'agents' => $people->map(fn ($n, $id) => ['id' => $id, 'name' => $n])->values(), 'products' => Product::where('is_active', true)->orderBy('name')->limit(300)->get(['id', 'name', 'price', 'stock']),
+                'agents' => $people->map(fn ($n, $id) => ['id' => $id, 'name' => $n])->values(), 'products' => \App\Services\Catalog::flat(),
                 'me' => $u->id, 'meName' => explode(' ', $u->name)[0], 'business' => $ws->name, 'undo' => $u->preferences['undo'] ?? 0, 'autoNext' => $u->preferences['auto_next'] ?? true, 'askClose' => (bool) Tenant::setting('inbox.ask_category'),
                 'meta' => ['ai' => Llm::ready(), 'priorities' => Conversation::PRIORITIES],
             ],
@@ -149,7 +149,7 @@ class InboxController extends Controller
 
         return ['id' => $m->id, 'dir' => $m->direction, 'by' => $m->sender_type, 'who' => $m->user?->name ?? ['bot' => 'Bot', 'ai' => 'Agen AI', 'system' => 'Sistem'][$m->sender_type] ?? null, 'type' => $m->type, 'text' => $m->type === 'text' || $m->body ? $m->body : null,
             'files' => collect($m->attachments ?? [])->map(fn ($a) => ['type' => $a['type'] ?? 'file', 'url' => isset($a['path']) ? asset('storage/'.$a['path']) : null, 'name' => $a['name'] ?? 'Berkas', 'size' => isset($a['size']) ? round($a['size'] / 1024).' KB' : null, 'error' => $a['error'] ?? null]),
-            'options' => collect($p['buttons'] ?? $p['list']['rows'] ?? [])->pluck('title'), 'location' => $p['location'] ?? null, 'products' => $p['products'] ?? null, 'url_button' => $p['url_button'] ?? null, 'sources' => $p['sources'] ?? null, 'private' => ! empty($p['private_reply']),
+            'options' => collect($p['buttons'] ?? $p['list']['rows'] ?? [])->pluck('title'), 'location' => $p['location'] ?? null, 'products' => $p['products'] ?? null, 'url_button' => $p['url_button'] ?? null, 'sources' => $p['sources'] ?? null, 'private' => ! empty($p['private_reply']), 'cards' => $p['cards'] ?? null, 'author' => $p['author']['name'] ?? null, 'auto_text' => ! empty($p['transcribed']), 'form' => $p['wa_form']['cta'] ?? null,
             'reply' => $m->replyTo ? ['who' => $m->replyTo->direction === 'in' ? 'Pelanggan' : ($m->replyTo->user?->name ?? 'Kami'), 'text' => $m->replyTo->preview()] : null, 'reactions' => collect($m->reactions ?? [])->values(),
             'status' => $m->status, 'error' => $m->error, 'sim' => $m->is_simulated, 'campaign' => (bool) $m->campaign_id, 'at' => waktu($m->scheduled_at && $m->status === 'scheduled' ? $m->scheduled_at : $m->created_at, 'H:i'), 'day' => waktu($m->created_at, 'l, j F Y'), 'when' => $m->status === 'scheduled' ? waktu($m->scheduled_at) : null];
     }
@@ -194,6 +194,7 @@ class InboxController extends Controller
             'name' => $k->name, 'subject' => $c->subject, 'channel' => $c->channel->name, 'type' => $c->channel->type, 'demo' => $c->channel->is_demo && $c->channel->type !== 'webchat', 'channel_error' => $c->channel->status === 'error' ? $c->channel->status_note : null, 'typing' => null,
             'can' => ['templates' => ! empty($def['templates']), 'file' => ! empty($def['file']), 'buttons' => $c->kind === 'dm' ? (int) ($def['buttons'] ?? 0) : 0, 'private_reply' => $c->kind === 'comment' && ! empty($def['comments']), 'hide' => $c->kind === 'comment', 'human' => ! empty($def['human_agent'])],
             'templates' => ! empty($def['templates']) ? MessageTemplate::where('channel_id', $c->channel_id)->where('status', 'APPROVED')->get()->map(fn ($t) => ['id' => $t->id, 'name' => $t->name, 'body' => $t->body, 'vars' => $t->variableCount(), 'examples' => $t->examples]) : [],
+            'forms' => $c->channel->type === 'whatsapp' && $c->kind === 'dm' ? \App\Models\WaForm::where('channel_id', $c->channel_id)->where('status', 'PUBLISHED')->get(['id', 'name', 'body', 'cta']) : [], 'can_transcribe' => \App\Ai\Transcriber::on(),
             'referral' => $c->referral ?? $k->referral, 'visitor' => $visitor ? ['page' => $visitor->page_title ?: $visitor->page_url, 'url' => $visitor->page_url, 'visits' => $visitor->visits, 'pages' => array_slice(array_reverse($visitor->pages ?? []), 0, 5), 'online' => $visitor->last_seen_at?->gt(now()->subSeconds(30))] : null,
             'contact' => ['id' => $k->id, 'name' => $k->name, 'hue' => crc32($k->name) % 360, 'initials' => User::initialsOf($k->name), 'phone' => $k->shownPhone(), 'email' => $k->shownEmail(), 'city' => $k->city, 'address' => $k->address, 'company' => $k->company?->name, 'stage_id' => $k->lifecycle_stage_id, 'owner_id' => $k->owner_id, 'score' => $k->score, 'points' => $k->points, 'tier' => $k->tier?->name,
                 'orders' => $k->orders_count, 'spent' => $k->orders_total, 'source' => $k->source ? sumber($k->source) : null, 'tags' => $k->tags->map(fn ($t) => ['name' => $t->name, 'color' => $t->color]), 'opted_out' => (bool) $k->opted_out_at, 'blocked' => (bool) $k->blocked_at, 'url' => route('contacts.show', $k), 'channels' => $k->identities->pluck('channel_type')->unique()->values()],
@@ -210,7 +211,7 @@ class InboxController extends Controller
     {
         $c = $this->find($r, $conversation);
         $d = $r->validate([
-            'mode' => 'required|in:reply,note,private,template', 'body' => 'nullable|string|max:20000', 'attachments' => 'array|max:10', 'attachments.*.path' => 'required|string', 'reply_to_id' => 'nullable|integer',
+            'mode' => 'required|in:reply,note,private,template,form', 'form_id' => 'nullable|integer', 'body' => 'nullable|string|max:20000', 'attachments' => 'array|max:10', 'attachments.*.path' => 'required|string', 'reply_to_id' => 'nullable|integer',
             'options' => 'array|max:10', 'options.*' => 'string|max:24', 'scheduled_at' => 'nullable|date', 'template_id' => 'nullable|integer', 'vars' => 'array', 'vars.*' => 'nullable|string|max:500',
         ], ['options.*.max' => 'Tulisan tombol maksimal 24 huruf.']);
         $u = $r->user();
@@ -230,11 +231,18 @@ class InboxController extends Controller
 
             return ['messages' => [$this->message($m->load('user'))], 'c' => $this->state($c)];
         }
+        if ($d['mode'] === 'form') {
+            $form = \App\Models\WaForm::findOrFail($d['form_id'] ?? 0);
+            $c->assignee_id || Router::assign($c, $u->id, 'membalas');
+            $m = \App\Omni\WaForms::send($c->fresh(['channel', 'contact']), $form, ['user_id' => $u->id, 'sender_type' => 'user'], \App\Support\Template::render($body ?: $form->body, ['contact' => $c->contact, 'conversation' => $c, 'user' => $u]));
+
+            return ['messages' => [$this->message($m->load('user', 'replyTo'))], 'c' => $this->state($this->find($r, $c->id))];
+        }
         if ($d['mode'] === 'template') {
             $t = MessageTemplate::where('status', 'APPROVED')->findOrFail($d['template_id'] ?? 0);
             $vars = array_map('strval', $d['vars'] ?? []);
             abort_if(count(array_filter($vars, fn ($v) => trim($v) !== '')) < $t->variableCount(), 422, 'Semua isian template wajib diisi.');
-            $data = ['body' => $t->render($vars), 'payload' => ['template' => ['name' => $t->name, 'language' => $t->language, 'vars' => $vars]]];
+            $data = $t->message($vars);
         } else {
             abort_if($body === '' && ! $files, 422, 'Pesan masih kosong.');
             if ($c->channel->type === 'email' && $u->signature) {
@@ -366,6 +374,15 @@ class InboxController extends Controller
                 Audit::log('contact.block', $c->contact, $c->contact->blocked_at ? 'Memblokir '.$c->contact->name : 'Membuka blokir '.$c->contact->name);
                 $text = $c->contact->blocked_at ? 'Kontak diblokir. Pesannya tidak masuk inbox lagi.' : 'Blokir dibuka';
                 break;
+            case 'transcribe':
+                $m = $c->messages()->findOrFail((int) $v);
+                try {
+                    $text = \App\Omni\Transcripts::write($m, true) ? 'Pesan suara sudah ditulis' : 'Tidak ada suara yang bisa dibaca';
+                } catch (ChannelException $e) {
+                    abort(422, $e->getMessage());
+                }
+                $before = $m->id - 1;
+                break;
             case 'survey':
                 $text = Actions::run('send_survey', $v, ['contact' => $c->contact, 'conversation' => $c]);
                 break;
@@ -496,7 +513,11 @@ class InboxController extends Controller
                 break;
             default:
                 abort_unless(izin('commerce.edit'), 403, 'Peran Anda tidak boleh membuat pesanan.');
-                $items = collect($d['items'] ?? [])->filter(fn ($i) => ! empty($i['id']))->map(fn ($i) => ['product_id' => $i['id'], 'qty' => $i['qty'] ?? 1])->values()->all();
+                $items = collect($d['items'] ?? [])->filter(fn ($i) => ! empty($i['id']))->map(function ($i) {
+                    [$p, $v] = \App\Services\Catalog::byKey($i['id']);
+
+                    return ['product_id' => $p?->id, 'variant_id' => $v?->id, 'qty' => $i['qty'] ?? 1];
+                })->filter(fn ($i) => $i['product_id'])->values()->all();
                 abort_unless($items, 422, 'Pilih minimal satu produk.');
                 $o = Orders::create($c->contact, $items, ['conversation_id' => $c->id, 'user_id' => $r->user()->id, 'source' => $c->channel->type, 'ship_address' => $d['address'] ?? null]);
                 Outbound::send($c, ['body' => "Pesanan {$o->number} sudah kami buat.\nTotal: ".rupiah($o->total)."\n\nLihat rincian dan bayar di sini:\n".$o->url()], ['user_id' => $r->user()->id]);

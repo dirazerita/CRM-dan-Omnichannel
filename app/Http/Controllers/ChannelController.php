@@ -113,6 +113,61 @@ class ChannelController extends Controller
         return redirect()->route('channels.index')->with('ok', 'Kanal dihapus');
     }
 
+    /** Kirim pemilik ke halaman masuk penyedia untuk memberi izin. */
+    public function connect(Request $r, Channel $channel)
+    {
+        abort_unless(! empty($channel->def()['oauth']) && ! $channel->is_demo, 404);
+        $state = Str::random(40);
+        $verifier = Str::random(64);
+        session(['oauth_kanal' => ['state' => $state, 'verifier' => $verifier, 'channel' => $channel->id, 'at' => time()]]);
+        try {
+            return redirect()->away($channel->driver()->authUrl(route('channels.oauth'), $state, $verifier));
+        } catch (\App\Omni\ChannelException $e) {
+            return back()->with('gagal', $e->getMessage());
+        }
+    }
+
+    public function oauth(Request $r)
+    {
+        $s = session()->pull('oauth_kanal');
+        if (! $s || time() - $s['at'] > 900 || ! hash_equals($s['state'], (string) $r->query('state'))) {
+            return redirect()->route('channels.index')->with('gagal', 'Sambungan ini sudah kedaluwarsa. Tekan Hubungkan akun sekali lagi.');
+        }
+        $c = Channel::findOrFail($s['channel']);
+        $to = redirect()->route('channels.edit', $c);
+        if (! $r->filled('code')) {
+            return $to->with('gagal', 'Izin belum diberikan'.($r->filled('error') ? ': '.Str::limit((string) $r->query('error_description', $r->query('error')), 200) : '.'));
+        }
+        try {
+            $c->driver()->exchange((string) $r->query('code'), route('channels.oauth'), $s['verifier']);
+            $note = $c->fresh()->driver()->test();
+            $c->fresh()->update(['status' => 'connected', 'status_note' => $note, 'last_checked_at' => now()]);
+            Audit::log('ubah', $c, 'Menghubungkan akun ke kanal '.$c->name);
+
+            return $to->with('ok', $note);
+        } catch (\Throwable $e) {
+            report($e);
+            $c->fresh()->update(['status' => 'error', 'status_note' => Str::limit($e->getMessage(), 480), 'last_checked_at' => now()]);
+
+            return $to->with('gagal', Str::limit($e->getMessage(), 250));
+        }
+    }
+
+    /** Tarik kontak dan riwayat chat dari aplikasi WhatsApp Business di HP. */
+    public function coexist(Channel $channel)
+    {
+        abort_unless($channel->type === 'whatsapp' && ! $channel->is_demo, 404);
+        try {
+            \App\Omni\Coexistence::start($channel);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return back()->with('gagal', 'Riwayat belum bisa ditarik. '.Str::limit($e->getMessage(), 250));
+        }
+
+        return $this->done('Diminta ke Meta. Riwayat masuk bertahap lewat webhook.');
+    }
+
     /** Nyalakan panggilan WhatsApp di nomor ini. */
     public function calling(Request $r, Channel $channel)
     {

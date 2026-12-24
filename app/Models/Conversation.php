@@ -24,7 +24,7 @@ class Conversation extends Model
 
     public const PRIORITIES = ['low' => 'Rendah', 'normal' => 'Normal', 'high' => 'Tinggi', 'urgent' => 'Mendesak'];
 
-    public const KINDS = ['dm' => 'Chat', 'comment' => 'Komentar', 'email' => 'Email', 'review' => 'Ulasan'];
+    public const KINDS = ['dm' => 'Chat', 'comment' => 'Komentar', 'email' => 'Email', 'review' => 'Ulasan', 'group' => 'Grup'];
 
     protected static function booted(): void
     {

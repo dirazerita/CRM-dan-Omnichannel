@@ -21,7 +21,7 @@ class OrderController extends Controller
     public function index(Request $r)
     {
         $view = $r->query('view', 'all');
-        $q = Order::with('contact', 'user')->withCount('items')->when($r->query('q'), fn ($x, $v) => $x->where(fn ($w) => $w->where('number', 'like', "%{$v}%")->orWhere('awb', 'like', "%{$v}%")->orWhereHas('contact', fn ($c) => $c->search($v))));
+        $q = Order::with('contact', 'user', 'channel')->when($r->integer('kanal'), fn ($x, $v) => $x->where('channel_id', $v))->withCount('items')->when($r->query('q'), fn ($x, $v) => $x->where(fn ($w) => $w->where('number', 'like', "%{$v}%")->orWhere('awb', 'like', "%{$v}%")->orWhere('external_id', $v)->orWhereHas('contact', fn ($c) => $c->search($v))));
         match ($view) {
             'unpaid' => $q->where('payment_status', 'unpaid')->where('status', '!=', 'cancelled'), 'review' => $q->where('payment_status', 'review'), 'pack' => $q->where('payment_status', 'paid')->whereIn('status', ['new', 'processing']),
             'shipped', 'completed', 'cancelled' => $q->where('status', $view), default => null,
@@ -36,12 +36,29 @@ class OrderController extends Controller
     {
         $c = Conversation::find((int) $r->query('percakapan'));
 
-        return view('orders.form', ['contact' => $c?->contact ?? Contact::find((int) $r->query('kontak')), 'conversation' => $c, 'contacts' => Contact::orderBy('name')->limit(2000)->pluck('name', 'id'), 'products' => Product::where('is_active', true)->orderBy('name')->get(['id', 'name', 'price'])]);
+        return view('orders.form', ['contact' => $c?->contact ?? Contact::find((int) $r->query('kontak')), 'conversation' => $c, 'contacts' => Contact::orderBy('name')->limit(2000)->pluck('name', 'id'), 'products' => self::goods()]);
+    }
+
+    /** Produk beserta variasinya untuk dipilih di formulir. */
+    public static function goods()
+    {
+        return Product::where('is_active', true)->with('variants')->orderBy('name')->get()->map(fn ($p) => ['id' => $p->id, 'name' => $p->name, 'price' => $p->price, 'variants' => $p->variants->where('is_active', true)->map(fn ($v) => ['id' => $v->id, 'name' => $v->name, 'price' => $v->price])->values()]);
+    }
+
+    /** Label 100 x 150 mm, satu atau banyak pesanan sekaligus. */
+    public function labels(Request $r)
+    {
+        $ids = array_slice(array_filter(array_map('intval', explode(',', (string) $r->query('id')))), 0, 100);
+        $orders = Order::with('items.product', 'items.variant', 'contact', 'warehouse', 'channel')->whereIn('id', $ids)->get();
+        abort_if($orders->isEmpty(), 404, 'Pilih pesanan yang mau dicetak.');
+        Order::whereIn('id', $orders->pluck('id'))->update(['label_printed_at' => now()]);
+
+        return view('orders.label', ['orders' => $orders]);
     }
 
     public function store(Request $r)
     {
-        $d = $r->validate(['contact_id' => ['required', $this->own('contacts')], 'conversation_id' => ['nullable', $this->own('conversations')], 'deal_id' => ['nullable', $this->own('deals')], 'items' => 'required|array|min:1|max:100', 'items.*.product_id' => 'nullable|integer', 'items.*.name' => 'nullable|string|max:190', 'items.*.qty' => 'required|numeric|min:0.01', 'items.*.price' => 'required|numeric|min:0', 'items.*.discount' => 'nullable|numeric|between:0,100',
+        $d = $r->validate(['contact_id' => ['required', $this->own('contacts')], 'conversation_id' => ['nullable', $this->own('conversations')], 'deal_id' => ['nullable', $this->own('deals')], 'items' => 'required|array|min:1|max:100', 'items.*.product_id' => 'nullable|integer', 'items.*.variant_id' => 'nullable|integer', 'items.*.name' => 'nullable|string|max:190', 'items.*.qty' => 'required|numeric|min:0.01', 'items.*.price' => 'required|numeric|min:0', 'items.*.discount' => 'nullable|numeric|between:0,100',
             'discount' => 'nullable|numeric|min:0', 'shipping_cost' => 'nullable|numeric|min:0', 'voucher_code' => 'nullable|string|max:40', 'points_used' => 'nullable|integer|min:0', 'ship_name' => 'nullable|string|max:120', 'ship_phone' => 'nullable|string|max:32', 'ship_address' => 'nullable|string|max:1000', 'ship_city' => 'nullable|string|max:120', 'courier' => 'nullable|string|max:60', 'note' => 'nullable|string|max:1000', 'send' => 'boolean']);
         $items = array_map(fn ($i) => ['price' => $i['price'] * (1 - ($i['discount'] ?? 0) / 100)] + $i, $d['items']);
         $o = Orders::create(Contact::find($d['contact_id']), $items, ['trusted' => true, 'source' => ! empty($d['conversation_id']) ? 'chat' : 'manual'] + $d);
@@ -71,13 +88,20 @@ class OrderController extends Controller
     {
         $order->load('items.product', 'contact', 'conversation.channel', 'deal', 'user', 'payments');
 
-        return view('orders.show', ['o' => $order, 'methods' => Payments::methods()]);
+        return view('orders.show', ['houses' => \App\Services\Stock::warehouses()->pluck('name', 'id'), 'o' => $order, 'methods' => Payments::methods()]);
     }
 
     public function act(Request $r, Order $order)
     {
-        $d = $r->validate(['type' => 'required|in:status,ship,invoice,refund,note', 'status' => 'nullable|in:'.implode(',', array_keys(Order::STATUSES)), 'courier' => 'nullable|string|max:60', 'awb' => 'nullable|string|max:100', 'note' => 'nullable|string|max:1000']);
+        $d = $r->validate(['type' => 'required|in:status,ship,invoice,refund,note,warehouse', 'warehouse_id' => ['nullable', $this->own('warehouses')], 'status' => 'nullable|in:'.implode(',', array_keys(Order::STATUSES)), 'courier' => 'nullable|string|max:60', 'awb' => 'nullable|string|max:100', 'note' => 'nullable|string|max:1000']);
         switch ($d['type']) {
+            case 'warehouse':
+                abort_if($order->status === 'cancelled' || $order->shipped_at, 422, 'Pesanan ini sudah dikirim atau dibatalkan.');
+                \App\Services\Stock::restore($order);
+                $order->update(['warehouse_id' => $d['warehouse_id'] ?? null]);
+                \App\Services\Stock::sell($order->fresh());
+
+                return $this->done('Gudang pengirim diganti');
             case 'status':
                 abort_unless($d['status'] ?? null, 422);
                 abort_if($order->status === 'cancelled', 422, 'Pesanan yang sudah dibatalkan tidak bisa dibuka lagi. Buat pesanan baru.');

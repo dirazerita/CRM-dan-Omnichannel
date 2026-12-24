@@ -31,7 +31,7 @@ class Toolbox
             'cek_jadwal' => ['Cek jadwal booking', 'Lihat waktu kosong untuk layanan pada tanggal tertentu.', ['layanan' => $s('Nama layanan'), 'tanggal' => $s('Format YYYY-MM-DD')], ['layanan', 'tanggal'], false],
             'simpan_data_kontak' => ['Simpan data pelanggan', 'Simpan data yang disebut pelanggan tentang dirinya.', ['kolom' => ['type' => 'string', 'enum' => ['nama', 'telepon', 'email', 'kota', 'alamat', 'kebutuhan', 'anggaran'], 'description' => 'Jenis data'], 'nilai' => $s('Isi data')], ['kolom', 'nilai'], true],
             'beri_label' => ['Beri label pelanggan', 'Tandai pelanggan dengan label singkat, misalnya "hot lead".', ['label' => $s('Nama label')], ['label'], true],
-            'buat_pesanan' => ['Buat pesanan', 'Buat pesanan dan tautan pembayaran setelah pelanggan jelas menyetujui barang, jumlah, dan alamat.', ['barang' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['nama' => $s('Nama produk persis'), 'jumlah' => ['type' => 'integer']], 'required' => ['nama', 'jumlah'], 'additionalProperties' => false]], 'nama_penerima' => $s('Nama penerima'), 'alamat' => $s('Alamat lengkap')], ['barang', 'alamat'], true],
+            'buat_pesanan' => ['Buat pesanan', 'Buat pesanan dan tautan pembayaran setelah pelanggan jelas menyetujui barang, jumlah, dan alamat.', ['barang' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['nama' => $s('Nama produk persis'), 'variasi' => $s('Nama variasi persis bila produknya punya variasi, kosongkan bila tidak'), 'jumlah' => ['type' => 'integer']], 'required' => ['nama', 'jumlah'], 'additionalProperties' => false]], 'nama_penerima' => $s('Nama penerima'), 'alamat' => $s('Alamat lengkap')], ['barang', 'alamat'], true],
             'buat_booking' => ['Buat booking', 'Pesan jadwal layanan setelah pelanggan menyetujui waktunya.', ['layanan' => $s('Nama layanan'), 'waktu' => $s('Format YYYY-MM-DD HH:MM')], ['layanan', 'waktu'], true],
             'buat_deal' => ['Buat deal penjualan', 'Catat peluang penjualan untuk tim sales.', ['judul' => $s('Judul singkat'), 'nilai' => ['type' => 'number', 'description' => 'Perkiraan nilai rupiah']], ['judul'], true],
             'buat_tiket' => ['Buat tiket keluhan', 'Catat keluhan yang harus ditindaklanjuti tim.', ['judul' => $s('Judul singkat'), 'keterangan' => $s('Isi keluhan'), 'prioritas' => ['type' => 'string', 'enum' => ['low', 'normal', 'high', 'urgent'], 'description' => 'Tingkat prioritas']], ['judul', 'keterangan'], true],
@@ -108,7 +108,7 @@ class Toolbox
             }
         }))->limit(8)->get();
 
-        return $list->map(fn ($p) => "{$p->name}: ".rupiah($p->price).', stok '.($p->stock === null ? 'tersedia' : $p->stock).($p->description ? '. '.Str::limit($p->description, 150) : ''))->implode("\n") ?: 'Produk tidak ditemukan.';
+        return $list->map(fn ($p) => "{$p->name}: ".rupiah($p->price).', stok '.($p->stock === null ? 'tersedia' : $p->stock).($p->variants->where('is_active', true)->isNotEmpty() ? '. Variasi: '.$p->variants->where('is_active', true)->map(fn ($v) => $v->name.' '.rupiah($v->price).($v->stock === null ? '' : ' stok '.$v->stock))->implode('; ') : '').($p->description ? '. '.Str::limit($p->description, 150) : ''))->implode("\n") ?: 'Produk tidak ditemukan.';
     }
 
     public static function order(Conversation $c, ?string $number): string
@@ -146,10 +146,15 @@ class Toolbox
                 return 'Produk "'.$b['nama'].'" tidak ditemukan.';
             }
             $qty = max(1, (int) $b['jumlah']);
-            if (! $p->inStock($qty)) {
-                return "Stok {$p->name} tinggal {$p->stock}.";
+            $all = $p->variants->where('is_active', true);
+            $v = $all->first(fn ($x) => mb_strtolower($x->name) === mb_strtolower(trim((string) ($b['variasi'] ?? ''))));
+            if ($all->isNotEmpty() && ! $v) {
+                return "Tanyakan variasi {$p->name}. Pilihannya: ".$all->pluck('name')->implode(', ').'.';
             }
-            $items[] = ['product_id' => $p->id, 'qty' => $qty];
+            if (! ($v ?? $p)->inStock($qty)) {
+                return "Stok {$p->name} tinggal ".($v ?? $p)->stock.'.';
+            }
+            $items[] = ['product_id' => $p->id, 'variant_id' => $v?->id, 'qty' => $qty];
         }
         if (! $items) {
             return 'Belum ada barang.';

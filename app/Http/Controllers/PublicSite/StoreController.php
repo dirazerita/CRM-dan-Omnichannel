@@ -28,7 +28,7 @@ class StoreController extends PublicController
     public function index(Request $r, string $slug)
     {
         $w = $this->open($slug);
-        $products = Product::where('is_active', true)->orderBy('category')->orderBy('name')->limit(500)->get()->map(fn ($p) => ['id' => $p->id, 'name' => $p->name, 'category' => $p->category, 'desc' => $p->description, 'price' => $p->price, 'compare' => $p->compare_price, 'stock' => $p->stock, 'weight' => $p->weight, 'image' => $p->imageUrl()]);
+        $products = Product::where('is_active', true)->with('variants')->orderBy('category')->orderBy('name')->limit(500)->get()->map(fn ($p) => ['id' => $p->id, 'name' => $p->name, 'category' => $p->category, 'desc' => $p->description, 'price' => $p->price, 'compare' => $p->compare_price, 'stock' => $p->stock, 'weight' => $p->weight, 'image' => $p->imageUrl(), 'variants' => $p->variants->where('is_active', true)->map(fn ($v) => ['id' => $v->id, 'name' => $v->name, 'price' => $v->price, 'stock' => $v->stock, 'weight' => $v->weight])->values()]);
 
         return view('public.store', ['ws' => $w, 'products' => $products, 'cats' => $products->pluck('category')->filter()->unique()->values(), 'live' => Shipping::live(), 'add' => $r->integer('tambah') ?: null]);
     }
@@ -63,14 +63,21 @@ class StoreController extends PublicController
         $this->open($slug);
         $d = $r->validate(['items' => 'required|array|min:1|max:50', 'items.*' => 'integer|min:0|max:999', 'name' => 'required|string|max:120', 'phone' => 'required|string|max:30', 'email' => 'nullable|email|max:190', 'address' => 'required|string|max:1000', 'city' => 'required|string|max:120', 'destination' => 'nullable|string|max:20', 'rate' => 'nullable|string|max:120', 'voucher_code' => 'nullable|string|max:40', 'note' => 'nullable|string|max:500'], [], ['name' => 'nama', 'phone' => 'nomor HP', 'address' => 'alamat', 'city' => 'kota', 'items' => 'keranjang']);
         abort_unless(Phone::normalize($d['phone']), 422, 'Nomor HP belum benar.');
-        $products = Product::where('is_active', true)->whereIn('id', array_keys(array_filter($d['items'])))->get();
-        abort_if($products->isEmpty(), 422, 'Keranjang masih kosong.');
+        // Kunci keranjang berbentuk "produk" atau "produk-variasi".
+        $cart = collect(array_filter($d['items']))->map(function ($n, $key) {
+            [$p, $v] = array_pad(explode('-', (string) $key, 2), 2, 0);
+            $p = Product::where('is_active', true)->with('variants')->find((int) $p);
+            $v = $p && (int) $v ? $p->variants->where('is_active', true)->firstWhere('id', (int) $v) : null;
+
+            return $p ? ['product_id' => $p->id, 'variant_id' => $v?->id, 'qty' => (int) $n, 'weight' => (int) ($v?->weight ?? $p->weight)] : null;
+        })->filter()->values();
+        abort_if($cart->isEmpty(), 422, 'Keranjang masih kosong.');
         // Ongkir dihitung ulang di server; angka dari peramban tidak pernah dipercaya.
-        $rates = $this->quote($d['destination'] ?? null, (int) $products->sum(fn ($p) => $p->weight * (int) $d['items'][$p->id]));
+        $rates = $this->quote($d['destination'] ?? null, (int) $cart->sum(fn ($i) => $i['weight'] * $i['qty']));
         $rate = collect($rates)->first(fn ($x) => $x['courier'].'|'.$x['service'] === ($d['rate'] ?? '')) ?? (Shipping::live() ? null : $rates[0]);
         abort_unless($rate, 422, 'Pilih kurirnya dulu.');
         $c = Visitors::contact($d['name'], $d['phone'], $d['email'] ?? null, 'toko', ['address' => $d['address'], 'city' => $d['city']]);
-        $o = Orders::create($c, $products->map(fn ($p) => ['product_id' => $p->id, 'qty' => (int) $d['items'][$p->id]])->all(), ['source' => 'toko', 'voucher_code' => $d['voucher_code'] ?? null, 'shipping_cost' => $rate['cost'], 'courier' => $rate['courier'], 'courier_service' => $rate['service'], 'ship_name' => $d['name'], 'ship_phone' => Phone::normalize($d['phone']), 'ship_address' => $d['address'], 'ship_city' => $d['city'], 'note' => $d['note'] ?? null]);
+        $o = Orders::create($c, $cart->all(), ['source' => 'toko', 'voucher_code' => $d['voucher_code'] ?? null, 'shipping_cost' => $rate['cost'], 'courier' => $rate['courier'], 'courier_service' => $rate['service'], 'ship_name' => $d['name'], 'ship_phone' => Phone::normalize($d['phone']), 'ship_address' => $d['address'], 'ship_city' => $d['city'], 'note' => $d['note'] ?? null]);
         Notifier::managers('Pesanan baru '.$o->number, $d['name'].', '.rupiah($o->total), route('orders.show', $o));
 
         return redirect()->route('public.invoice', $o->token);

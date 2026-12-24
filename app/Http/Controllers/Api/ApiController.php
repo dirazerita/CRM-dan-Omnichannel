@@ -159,7 +159,7 @@ class ApiController extends Controller
         if (! empty($d['template'])) {
             $t = \App\Models\MessageTemplate::where('channel_id', $ch->id)->where('name', $d['template'])->where('status', 'APPROVED')->firstOrFail();
             $vars = array_map('strval', array_values($d['vars'] ?? []));
-            $data = ['body' => $t->render($vars), 'payload' => ['template' => ['name' => $t->name, 'language' => $t->language, 'vars' => $vars]]];
+            $data = $t->message($vars);
         }
 
         return response()->json(['data' => ApiShape::of(Outbound::send($c, $data, ['user_id' => $r->user()->id])), 'conversation_id' => $c->id], 201);
@@ -240,10 +240,10 @@ class ApiController extends Controller
         $this->need('commerce.edit');
         $d = $r->validate(['contact_id' => ['nullable', $this->own('contacts')], 'items' => 'required|array|min:1|max:100', 'items.*.sku' => 'required|string', 'items.*.qty' => 'required|numeric|min:1', 'shipping_cost' => 'nullable|numeric|min:0', 'ship_name' => 'nullable|string|max:150', 'ship_phone' => 'nullable|string|max:30', 'ship_address' => 'nullable|string|max:1000', 'ship_city' => 'nullable|string|max:100', 'note' => 'nullable|string|max:1000', 'source' => 'nullable|string|max:40']);
         $items = collect($d['items'])->map(function ($i) {
-            $p = Product::where('sku', $i['sku'])->first();
+            [$p, $v] = \App\Services\Catalog::bySku($i['sku']);
             abort_unless($p, 422, 'SKU '.$i['sku'].' tidak ditemukan.');
 
-            return ['product_id' => $p->id, 'qty' => $i['qty']];
+            return ['product_id' => $p->id, 'variant_id' => $v?->id, 'qty' => $i['qty']];
         })->all();
         $o = Orders::create(isset($d['contact_id']) ? Contact::find($d['contact_id']) : null, $items, collect($d)->except('items', 'contact_id')->filter()->all() + ['source' => 'api']);
 

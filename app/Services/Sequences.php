@@ -59,7 +59,7 @@ class Sequences
             $ctx = ['contact' => $e->contact, 'conversation' => $c];
             if ($t) {
                 $vars = array_map(fn ($v) => Template::render((string) $v, $ctx), $step['vars'] ?? $t->examples ?? []);
-                Outbound::send($c, ['body' => $t->render($vars), 'payload' => ['template' => ['name' => $t->name, 'language' => $t->language, 'vars' => $vars]]], ['sender_type' => 'bot']);
+                Outbound::send($c, $t->message($vars), ['sender_type' => 'bot']);
             } else {
                 Outbound::send($c, ['body' => Template::render($step['body'] ?? '', $ctx)], ['sender_type' => 'bot']);
             }

@@ -21,6 +21,7 @@ class Actions
     public const LIST = [
         'send_message' => ['Kirim pesan', 'text'],
         'send_template' => ['Kirim template WhatsApp', 'template'],
+        'send_wa_form' => ['Kirim formulir WhatsApp', 'wa_form'],
         'private_reply' => ['Balas komentar lewat DM', 'text'],
         'internal_note' => ['Tulis catatan internal', 'text'],
         'add_tag' => ['Tambah label kontak', 'tag'],
@@ -59,7 +60,7 @@ class Actions
         /** @var ?Conversation $c */
         $c = $ctx['conversation'] ?? null;
         $text = is_string($value) ? Template::render($value, $ctx, $ctx['vars'] ?? []) : '';
-        $needChat = ['send_message', 'send_template', 'private_reply', 'internal_note', 'label_conversation', 'assign_user', 'assign_team', 'auto_assign', 'set_priority', 'start_flow', 'handoff', 'snooze', 'resolve'];
+        $needChat = ['send_message', 'send_template', 'send_wa_form', 'private_reply', 'internal_note', 'label_conversation', 'assign_user', 'assign_team', 'auto_assign', 'set_priority', 'start_flow', 'handoff', 'snooze', 'resolve'];
         if (! $c && $contact && in_array($type, $needChat, true)) {
             $c = $contact->conversations()->latest('last_message_at')->first();
             if (! $c && ($ch = self::defaultChannel($contact))) {
@@ -84,9 +85,17 @@ class Actions
                     return 'Template tidak ditemukan';
                 }
                 $vars = collect($t->examples ?? [])->map(fn ($v) => Template::render((string) $v, $ctx))->all();
-                Outbound::send($c, ['body' => $t->render($vars), 'payload' => ['template' => ['name' => $t->name, 'language' => $t->language, 'vars' => $vars]]], ['sender_type' => 'bot']);
+                Outbound::send($c, $t->message($vars), ['sender_type' => 'bot']);
 
                 return 'Template '.$t->name.' dikirim';
+            case 'send_wa_form':
+                $f = \App\Models\WaForm::where('status', 'PUBLISHED')->find($value);
+                if (! $f || $f->channel_id !== $c->channel_id) {
+                    return 'Dilewati: formulir tidak cocok dengan nomor WhatsApp percakapan ini';
+                }
+                \App\Omni\WaForms::send($c, $f);
+
+                return 'Formulir '.$f->name.' dikirim';
             case 'private_reply':
                 if ($c->kind !== 'comment') {
                     return 'Dilewati: bukan komentar';
