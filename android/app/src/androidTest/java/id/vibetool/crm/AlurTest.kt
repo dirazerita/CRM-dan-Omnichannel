@@ -37,6 +37,18 @@ class AlurTest {
 
     private fun tunggu(teks: String) = r.waitUntilAtLeastOneExists(hasText(teks, substring = true), 20_000)
 
+    /** Dialog sistem emulator bisa menutupi aplikasi sesaat, jadi sentuhan yang ditolak dicoba lagi. */
+    private fun tekan(aksi: () -> Unit) {
+        repeat(4) {
+            try { return aksi() } catch (e: AssertionError) {
+                if (e.message?.contains("inject touch") != true) throw e
+                UiDevice.getInstance(InstrumentationRegistry.getInstrumentation()).findObject(By.text("Wait"))?.click()
+                Thread.sleep(1_500)
+            }
+        }
+        aksi()
+    }
+
     private fun foto(nama: String) {
         r.waitForIdle()
         Thread.sleep(700)
@@ -109,8 +121,12 @@ class AlurTest {
         }
         foto("8b-layar-telepon")
         hp.pressBack()
-        r.onNodeWithContentDescription("Kembali").performClick()
-        r.onNodeWithText("Kunjungan").performClick()
+        // Layar telepon adalah jendela sendiri. Sentuhan ditolak selama jendela itu belum benar-benar tertutup.
+        r.waitUntil(20_000) { hp.findObject(By.text("Wait"))?.click(); !hp.hasObject(By.textContains("Terima telepon masuk")) }
+        hp.waitForIdle()
+        tekan { r.onNodeWithContentDescription("Kembali").performClick() }
+        r.waitUntilAtLeastOneExists(hasText("Kunjungan"), 20_000)
+        tekan { r.onNodeWithText("Kunjungan").performClick() }
         tunggu("Rencana")
         foto("9-kunjungan")
         if (r.onAllNodesWithText("Selesaikan kunjungan").fetchSemanticsNodes().isNotEmpty()) {
