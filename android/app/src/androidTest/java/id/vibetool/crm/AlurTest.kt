@@ -95,7 +95,11 @@ class AlurTest {
         foto("8-telepon")
         r.onNodeWithText("Buka layar telepon").performClick()
         val hp = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
-        check(hp.wait(Until.hasObject(By.textContains("Terima telepon masuk")), 40_000)) { "Layar telepon tidak termuat" }
+        if (!hp.wait(Until.hasObject(By.textContains("Terima telepon masuk")), 60_000)) {
+            // Isi layar ditulis ke pesan galat, karena gambar hasil uji tidak selalu bisa diunduh.
+            val isi = java.io.ByteArrayOutputStream().also { hp.dumpWindowHierarchy(it) }.toString("UTF-8")
+            error("Layar telepon tidak termuat. Isi layar: " + Regex("(?:text|content-desc)=\"([^\"]+)\"").findAll(isi).map { it.groupValues[1] }.joinToString(" | ").take(1500))
+        }
         foto("8b-layar-telepon")
         hp.pressBack()
         r.onNodeWithContentDescription("Kembali").performClick()

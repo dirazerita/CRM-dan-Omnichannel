@@ -9,7 +9,7 @@ use Illuminate\Support\Str;
 /** Blok pembuat halaman. Satu daftar ini dipakai editor, landing page, dan email. */
 class PageBlocks
 {
-    // @icons(circle-play, circle-question-mark, clipboard-list, columns-3, gallery-vertical, image, minus, mouse-pointer-click, move-vertical, package, quote, text, timer)
+    // @icons(circle-play, circle-question-mark, clipboard-list, columns-3, gallery-vertical, image, images, map-pin, newspaper, badge-dollar-sign, minus, mouse-pointer-click, move-vertical, package, quote, text, timer)
     /** kunci => [nama, ikon, untuk, kolom, isi awal]. Kolom: [kunci, label, jenis, pilihan]. */
     public static function all(): array
     {
@@ -27,6 +27,10 @@ class PageBlocks
             'faq' => ['Tanya jawab', 'circle-question-mark', 'landing', [['title', 'Judul bagian', 'text'], ['items', 'Pertanyaan', 'items', [['title', 'Pertanyaan', 'text'], ['text', 'Jawaban', 'area']]]], ['title' => 'Yang sering ditanyakan', 'items' => [['title' => 'Pertanyaan pertama', 'text' => 'Jawabannya.']]]],
             'quotes' => ['Kata pelanggan', 'quote', 'both', [['title', 'Judul bagian', 'text'], ['items', 'Kutipan', 'items', [['text', 'Kutipan asli pelanggan', 'area'], ['title', 'Nama', 'text']]]], ['title' => 'Kata pelanggan', 'items' => []]],
             'countdown' => ['Hitung mundur', 'timer', 'landing', [['title', 'Tulisan', 'text'], ['until', 'Sampai', 'datetime']], ['title' => 'Berakhir dalam']],
+            'posts' => ['Artikel terbaru', 'newspaper', 'landing', [['title', 'Judul bagian', 'text'], ['count', 'Jumlah', 'select', ['3' => '3 artikel', '6' => '6 artikel', '9' => '9 artikel']]], ['title' => 'Dari blog kami', 'count' => '3']],
+            'gallery' => ['Galeri', 'images', 'landing', [['title', 'Judul bagian', 'text'], ['items', 'Gambar', 'items', [['image', 'Gambar', 'image'], ['title', 'Keterangan', 'text']]]], ['title' => 'Galeri', 'items' => []]],
+            'pricing' => ['Daftar harga', 'badge-dollar-sign', 'landing', [['title', 'Judul bagian', 'text'], ['items', 'Paket', 'items', [['title', 'Nama paket', 'text'], ['price', 'Harga', 'text'], ['text', 'Isi paket, satu per baris', 'area'], ['button', 'Tulisan tombol', 'text'], ['url', 'Tautan tombol', 'url']]]], ['title' => 'Pilih paket', 'items' => [['title' => 'Paket dasar', 'price' => 'Rp0', 'text' => "Isi pertama\nIsi kedua", 'button' => 'Pilih', 'url' => '#formulir']]]],
+            'map' => ['Peta lokasi', 'map-pin', 'landing', [['title', 'Judul bagian', 'text'], ['address', 'Alamat atau nama tempat', 'text'], ['text', 'Jam buka dan petunjuk', 'area']], ['title' => 'Kunjungi kami']],
             'divider' => ['Garis', 'minus', 'both', [], []],
             'spacer' => ['Jarak', 'move-vertical', 'both', [['size', 'Tinggi', 'select', ['s' => 'Kecil', 'm' => 'Sedang', 'l' => 'Besar']]], ['size' => 'm']],
         ];
@@ -38,8 +42,15 @@ class PageBlocks
 
         return ['landing' => [
             'promo' => ['Promo produk', [$b('hero', ['title' => 'Promo akhir tahun', 'text' => 'Tulis tawaran dan batas waktunya.', 'button' => 'Lihat produk', 'url' => '#produk']), $b('countdown'), $b('products'), $b('faq'), $b('form')]],
-            'lead' => ['Kumpulkan lead', [$b('hero'), $b('columns'), $b('form')]], 'kosong' => ['Mulai dari kosong', [$b('hero')]]],
+            'lead' => ['Kumpulkan lead', [$b('hero'), $b('columns'), $b('form')]], 'tentang' => ['Tentang kami', [$b('hero', ['title' => 'Tentang kami', 'button' => '', 'url' => '']), $b('text'), $b('gallery'), $b('map')]], 'beranda' => ['Beranda situs', [$b('hero', ['button' => 'Lihat produk', 'url' => '#produk']), $b('columns'), $b('products'), $b('quotes'), $b('posts'), $b('map')]], 'kosong' => ['Mulai dari kosong', [$b('hero')]]],
+            'post' => ['artikel' => ['Artikel', [$b('text', ['body' => "Tulis pembukanya di sini.\n\n## Subjudul\n\nLanjutkan isinya."])]]],
             'email' => ['kabar' => ['Kabar dan promo', [$b('hero', ['title' => 'Halo '.tv('nama_depan'), 'button' => 'Buka toko', 'url' => 'https://', 'tone' => 'brand']), $b('text'), $b('products'), $b('button', ['url' => 'https://'])]], 'surat' => ['Surat singkat', [$b('text', ['body' => 'Halo '.tv('nama_depan').",\n\nTulis kabarnya di sini.\n\nSalam,\n".tv('bisnis')])]]]];
+    }
+
+    /** Artikel memakai blok yang sama dengan halaman. */
+    public static function kind(string $type): string
+    {
+        return $type === 'email' ? 'email' : 'landing';
     }
 
     /** Buang blok, kolom, dan tautan yang tidak dikenal sebelum disimpan. */
@@ -48,7 +59,7 @@ class PageBlocks
         $out = [];
         foreach (array_slice($blocks, 0, 60) as $b) {
             $def = self::all()[$b['type'] ?? ''] ?? null;
-            if ($def && in_array($def[2], ['both', $type], true)) {
+            if ($def && in_array($def[2], ['both', self::kind($type)], true)) {
                 $out[] = ['type' => $b['type'], 'data' => self::fields($def[3], is_array($b['data'] ?? null) ? $b['data'] : [])];
             }
         }
@@ -67,12 +78,18 @@ class PageBlocks
                 'products' => array_slice(array_values(array_unique(array_map('intval', is_array($v) ? $v : []))), 0, 24),
                 'form' => (int) $s ?: null,
                 'url' => self::url($s), 'datetime' => preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/', $s) ? $s : null,
-                'image' => preg_match('#^media/'.Tenant::id().'/[\w/.-]+$#', $s) && ! str_contains($s, '..') ? $s : null,
+                'image' => self::image($s),
                 'select' => mb_substr($s, 0, 20), 'area' => mb_substr($s, 0, 10000), default => mb_substr($s, 0, 500),
             };
         }
 
         return $o;
+    }
+
+    /** Hanya gambar yang diunggah bisnis ini sendiri. */
+    public static function image(?string $s): ?string
+    {
+        return preg_match('#^media/'.Tenant::id().'/[\w/.-]+$#', (string) $s) && ! str_contains($s, '..') ? $s : null;
     }
 
     private static function sub(array $defs, string $k): array

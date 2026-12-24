@@ -44,6 +44,14 @@ Route::post('bayar/demo/{reference}', [P\StoreController::class, 'demoPaid']);
 Route::get('penawaran/{token}', [P\QuoteController::class, 'show'])->name('public.quote');
 Route::post('penawaran/{token}', [P\QuoteController::class, 'answer'])->middleware('throttle:10,1');
 Route::get('h/{slug}/{page}', [P\PageController::class, 'show'])->name('public.page');
+Route::prefix('situs/{slug}')->controller(P\SiteController::class)->group(function () {
+    Route::get('/', 'home')->name('public.site');
+    Route::get('sitemap.xml', 'sitemap')->name('public.site.map');
+    Route::get('blog', 'blog')->name('public.blog');
+    Route::get('blog/rss.xml', 'feed')->name('public.blog.feed');
+    Route::get('blog/{post}', 'post')->name('public.blog.post');
+    Route::get('{page}', 'page')->name('public.site.page');
+});
 Route::get('booking/{slug}', [P\BookingController::class, 'index'])->name('public.booking');
 Route::get('booking/{slug}/jam', [P\BookingController::class, 'slots'])->middleware('throttle:120,1')->name('public.booking.slots');
 Route::post('booking/{slug}', [P\BookingController::class, 'store'])->middleware('throttle:10,1');
@@ -190,6 +198,8 @@ Route::prefix('app')->middleware(['auth', 'ws'])->group(function () {
         Route::middleware('izin:campaigns.send')->group(function () {
             Route::post('/', 'store')->name('site.store');
             Route::post('gambar', 'image')->name('site.image');
+            Route::get('situs', 'site')->name('site.config');
+            Route::post('situs', 'saveSite');
             Route::get('{page}', 'edit')->whereNumber('page')->name('site.edit');
             Route::put('{page}', 'update')->name('site.update');
             Route::post('{page}/pratinjau', 'preview')->name('site.preview');

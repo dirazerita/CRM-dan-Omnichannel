@@ -252,7 +252,7 @@ export const pageEditor = (cfg) => ({
     gandakan(i) { const { type, data } = this.blocks[i]; this.blocks.splice(i + 1, 0, this.lengkapi({ type, data: JSON.parse(JSON.stringify(data)) })); this.pilih = i + 1; },
     hapus(i) { this.pilih = null; this.blocks.splice(i, 1); },
     async unggah(e, o, k) { const file = e.target.files[0]; if (!file) return; const f = new FormData(); f.append('file', file); try { o[k] = (await api(this.image, 'POST', f)).path; } catch (err) { kabar(err.message, true); } e.target.value = ''; },
-    async simpan() { this.busy = true; try { const r = await api(this.save, 'PUT', { ...this.kirim(), ...this.meta }); this.meta.slug = r.slug; this.url = r.url; this.$nextTick(() => { this.kotor = false; }); kabar(r.text); } catch (e) { kabar(e.message, true); } this.busy = false; },
+    async simpan() { this.busy = true; try { const r = await api(this.save, 'PUT', { ...this.kirim(), ...this.meta }); this.meta.slug = r.slug; this.url = r.url; this.meta.published_at = r.published_at || ''; this.$nextTick(() => { this.kotor = false; }); kabar(r.text); } catch (e) { kabar(e.message, true); } this.busy = false; },
 });
 
 export const hitungMundur = (until) => ({
@@ -264,4 +264,12 @@ export const hitungMundur = (until) => ({
 export const sambungHp = () => ({
     kode: '', tautan: '', sibuk: false,
     async buat() { this.sibuk = true; this.kode = ''; try { const d = await api('/app/sambung-hp', 'POST'); this.tautan = d.link; this.kode = d.code; } catch (e) { kabar(e.message, true); } this.sibuk = false; },
+});
+
+export const menuSitus = (awal) => ({
+    n: 0, menu: [],
+    init() { const isi = (m) => { const [k, ...x] = String(m.to || 'home').split(':'); return { k: ++this.n, label: m.label || '', jenis: k === 'url' ? 'url' : m.to || 'home', alamat: k === 'url' ? x.join(':') : '', items: (m.items || []).map(isi) }; }; this.menu = awal.map(isi); },
+    baru() { return { k: ++this.n, label: '', jenis: 'home', alamat: '', items: [] }; },
+    ke(m) { return m.jenis === 'url' ? 'url:' + m.alamat.trim() : m.jenis; },
+    geser(l, i, d) { const [x] = l.splice(i, 1); l.splice(i + d, 0, x); },
 });

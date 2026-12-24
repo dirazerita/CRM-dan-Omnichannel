@@ -36,7 +36,7 @@ class Nav
         'Pemasaran & otomasi' => [
             ['route' => 'campaigns.index', 'label' => 'Broadcast', 'icon' => 'megaphone', 'match' => 'campaigns.*', 'can' => 'campaigns.view'],
             ['route' => 'templates.index', 'label' => 'Template & grup', 'icon' => 'layout-template', 'match' => 'templates.*|wa-groups.*', 'can' => 'campaigns.view'],
-            ['route' => 'site.index', 'label' => 'Halaman & email', 'icon' => 'panels-top-left', 'match' => 'site.*', 'can' => 'campaigns.view'],
+            ['route' => 'site.index', 'label' => 'Situs & email', 'icon' => 'panels-top-left', 'match' => 'site.*', 'can' => 'campaigns.view'],
             ['route' => 'automation.index', 'label' => 'Otomasi', 'icon' => 'zap', 'match' => 'automation.*', 'can' => 'automation.edit'],
             ['route' => 'flows.index', 'label' => 'Alur bot', 'icon' => 'workflow', 'match' => 'flows.*', 'can' => 'automation.edit'],
             ['route' => 'ai.index', 'label' => 'Agen AI', 'icon' => 'bot', 'match' => 'ai.*', 'can' => 'automation.edit'],
