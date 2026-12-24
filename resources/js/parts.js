@@ -268,7 +268,7 @@ export const sambungHp = () => ({
 
 export const menuSitus = (awal) => ({
     n: 0, menu: [],
-    init() { const isi = (m) => { const [k, ...x] = String(m.to || 'home').split(':'); return { k: ++this.n, label: m.label || '', jenis: k === 'url' ? 'url' : m.to || 'home', alamat: k === 'url' ? x.join(':') : '', items: (m.items || []).map(isi) }; }; this.menu = awal.map(isi); },
+    init() { const isi = (m) => { const [k, ...x] = String(m.to ?? 'home').split(':'); return { k: ++this.n, label: m.label || '', jenis: k === 'url' ? 'url' : m.to ?? 'home', alamat: k === 'url' ? x.join(':') : '', items: (m.items || []).map(isi) }; }; this.menu = awal.map(isi); },
     baru() { return { k: ++this.n, label: '', jenis: 'home', alamat: '', items: [] }; },
     ke(m) { return m.jenis === 'url' ? 'url:' + m.alamat.trim() : m.jenis; },
     geser(l, i, d) { const [x] = l.splice(i, 1); l.splice(i + d, 0, x); },

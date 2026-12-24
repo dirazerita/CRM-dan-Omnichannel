@@ -256,9 +256,37 @@ Yang diisi di aplikasi: URL penerima pesan keluar, Kunci tanda tangan.
 | Twilio | Call center, telepon di peramban, menu suara, dan agen suara AI | Account SID, auth token, nomor, dan API key. Bisa memakai trunk SIP sendiri untuk telepon keluar | Pengaturan > Telepon |
 | Layanan pesan suara menjadi teks | Voice note yang bisa dibaca dan dijawab AI | Kunci API layanan transkripsi | Menu Agen AI |
 | Shopee, TikTok Shop, Lazada | Sinkron stok dan pesanan | Izin produk dan pesanan di aplikasi developer yang sama dengan kanal chatnya | Menu Produk, bagian Marketplace |
-| Google Workspace, Microsoft Entra, Okta, dan sejenisnya | Masuk lewat SSO | Client ID dan client secret OpenID Connect | Pengaturan > Masuk dengan SSO |
-| 20 aplikasi lain, seperti Google Sheets, Slack, WooCommerce | Kirim dan terima data otomatis | Tiap aplikasi menampilkan langkahnya sendiri | Pengaturan > Toko aplikasi |
+| Midtrans atau Xendit, transaksi berulang | Debit kartu otomatis untuk langganan | Persetujuan fitur kartu berulang dari penyedianya, lalu nyalakan di aplikasi | Pengaturan > Toko dan pembayaran |
+| Google Workspace, Microsoft Entra, Okta, dan sejenisnya | Masuk lewat SSO | OpenID Connect: client ID dan client secret. SAML: metadata XML dari penyedia, serta entity ID dan alamat ACS yang tampil di aplikasi | Pengaturan > Masuk dengan SSO |
+| Domain sendiri untuk situs | Situs dan blog di alamat bisnis Anda | Domain yang diparkir ke hosting aplikasi, dengan SSL | Situs & email > Menu dan domain |
+| Firebase dan Apple Push | Notifikasi seketika di aplikasi HP | Lihat bagian di bawah | Pengaturan > Operator server |
+| 46 aplikasi lain, seperti Accurate, Jurnal, Google Sheets, iklan formulir Meta | Kirim dan terima data otomatis | Tiap aplikasi menampilkan langkahnya sendiri | Pengaturan > Toko aplikasi |
 | Google Play Console, Apple Developer | Menerbitkan aplikasi HP | Akun developer atas nama Anda, berbayar | Di luar aplikasi, lihat README |
 | Email sistem | Lupa kata sandi dan laporan berkala | Akun SMTP, misalnya dari hosting | Berkas `.env` |
 
 Tidak satu pun layanan di tabel ini diuji dengan akun sungguhan. Midtrans, Xendit, Twilio, marketplace, SSO, aplikasi lain, dan layanan AI diuji dengan server tiruan. Nama paket, harga, dan syarat pendaftaran bisa berubah, jadi ikuti yang tertulis di situs penyedianya.
+
+## Notifikasi aplikasi HP
+
+Tanpa langkah ini aplikasi tetap jalan. Android memeriksa kabar sendiri tiap sekitar 15 menit saat ditutup, dan panggilan masuk tidak berdering di HP.
+
+**Android, lewat Firebase (gratis):**
+
+1. Buat proyek di console.firebase.google.com.
+2. Tambah aplikasi Android dengan nama paket `id.vibetool.crm`, lalu unduh `google-services.json`. Untuk APK percobaan, tambah juga `id.vibetool.crm.debug`.
+3. Buka Project settings, Service accounts, lalu Generate new private key. Hasilnya satu berkas JSON.
+4. Unggah kedua berkas itu di menu Pengaturan > Operator server.
+
+**iPhone, lewat Apple (akun berbayar):**
+
+1. Di Apple Developer, buat App ID `id.vibetool.crm` dan nyalakan Push Notifications.
+2. Buka Keys, buat kunci dengan Apple Push Notifications, lalu unduh berkas `.p8`. Berkas ini hanya bisa diunduh sekali.
+3. Unggah berkas itu bersama Key ID dan Team ID di menu yang sama.
+
+Kunci disimpan terenkripsi di server dan tidak ikut masuk repo. Aplikasi HP mengambil pengaturannya sendiri setelah masuk, jadi tidak perlu dibangun ulang. Isi notifikasi lewat server Google dan Apple, jadi isinya dibuat singkat.
+
+## Blibli dan Bukalapak
+
+**Blibli:** daftar di seller-api.blibli.com untuk mendapat API client ID dan key, lalu hubungkan toko ke client itu di Blibli Seller Center dan salin seller key. Isi di Toko aplikasi > Chat Blibli. Blibli membatasi 10 kali buka per jam untuk tiap toko.
+
+**Bukalapak:** tidak ada yang perlu didaftarkan. Penjualan barang fisiknya ditutup pada Februari 2025.

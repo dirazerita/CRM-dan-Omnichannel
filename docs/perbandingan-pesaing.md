@@ -6,7 +6,7 @@ Tanggal cek: 24 Desember 2026. Riset lengkap per produk, dengan alamat halaman y
 
 - 44 produk dibaca: 18 dari Indonesia dan Asia Tenggara, 14 produk chat dan helpdesk global, 12 produk CRM global.
 - Dari halaman yang dibaca, tidak ada satu produk pun yang menyebut semua kelompok fitur ini sekaligus: marketplace lokal, checkout dengan pembayaran lokal, tiket dan SLA, loyalti, booking, kunjungan sales, agen AI, dan atribusi iklan. Mekari Qontak paling dekat.
-- Aplikasi ini menyatukan kelompok itu dalam satu produk. Semua baris fitur di tabel di bawah sekarang terisi, kecuali tiga: aplikasi HP belum ada di toko aplikasi, integrasi siap pakainya baru 20, dan sertifikat keamanan belum ada.
+- Aplikasi ini menyatukan kelompok itu dalam satu produk. Semua baris fitur di tabel di bawah sekarang terisi, kecuali tiga: aplikasi HP belum ada di toko aplikasi, integrasi siap pakainya 46 sedangkan pesaing besar punya ratusan, dan sertifikat keamanan belum ada.
 - **Ada fiturnya tidak sama dengan sudah terbukti.** Hampir semua yang memakai layanan luar baru diuji dengan server tiruan. Baca bagian [Yang masih kalah](#yang-masih-kalah) sebelum menulis "terlengkap" di materi promosi.
 - Keunggulan pesaing yang tidak bisa disamai dengan kode saja: sertifikat keamanan (ISO 27001, SOC 2), status mitra resmi Meta, tim dukungan, dan bukti dipakai ribuan bisnis.
 
@@ -36,6 +36,7 @@ Isi halaman pesaing dibaca lewat alat yang meringkas teks, dan sebagian memakai 
 | Chat Shopee | ✓ | ✓ | ✓ | ✓ | – | – | – | – | – | – | – | – |
 | Chat TikTok Shop dan Tokopedia | ✓ | ✓ | ✓ | ✓ | – | – | – | – | – | – | – | – |
 | Chat Lazada | ✓ | ✓ | ✓ | – | – | – | – | – | – | – | – | – |
+| Chat Blibli | ◐ | ✓ | – | – | – | – | – | – | – | – | – | – |
 | Email dua arah | ✓ | ◐ | – | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | ✓ |
 | SMS | ✓ | – | – | – | ✓ | ◐ | – | ✓ | ✓ | ✓ | ◐ | ✓ |
 | Live chat website | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
@@ -45,6 +46,8 @@ Isi halaman pesaing dibaca lewat alat yang meringkas teks, dan sebagian memakai 
 | Ulasan Google | ✓ | ◐ | – | ✓ | – | – | – | – | – | – | – | ✓ |
 
 Semua kanal di kolom aplikasi ini ditulis mengikuti dokumentasi penyedianya dan diuji dengan server tiruan. **Belum ada satu pun yang diuji dengan akun sungguhan**, kecuali live chat website yang memang berjalan sendiri. X menagih setiap DM, WeChat butuh akun resmi yang terverifikasi, dan ulasan Google butuh izin akses dari Google. Rinciannya ada di [pendaftaran kanal](pendaftaran-kanal.md).
+
+Blibli hanya menyediakan layar chatnya untuk ditanam di aplikasi lain. Dokumentasi resminya tidak punya cara membaca atau mengirim pesan, jadi chat Blibli dibalas di layar terpisah dan tidak ikut di inbox gabungan, bot, dan laporan. Bukalapak menutup penjualan barang fisik pada Februari 2025, jadi tidak ada chat pembeli yang bisa disambungkan.
 
 ## Inbox dan kerja tim
 
@@ -102,7 +105,7 @@ Tanpa kunci AI, aplikasi memakai mode demo yang mencari jawaban di pengetahuan d
 | Rute kunjungan, geofence, tanda tangan di lokasi | ✓ | ✓ | – | ◐ | – | – | – | – | – | – | – | – |
 | Bagi kredit deal, komisi, prediksi menang | ✓ | – | – | – | – | – | – | – | – | ✓ | ◐ | – |
 
-Prediksi menang belajar dari deal yang sudah ditutup di bisnis Anda, jadi baru muncul setelah ada 20 deal selesai. Tanda tangan di lokasi ada di versi web, belum di aplikasi Android dan iOS.
+Prediksi menang belajar dari deal yang sudah ditutup di bisnis Anda, jadi baru muncul setelah ada 20 deal selesai. Tanda tangan di lokasi bisa diambil di versi web, Android, dan iOS.
 
 ## Layanan pelanggan
 
@@ -133,7 +136,7 @@ Prediksi menang belajar dari deal yang sudah ditutup di bisnis Anda, jadi baru m
 | Tagihan langganan otomatis | ✓ | – | – | – | – | – | – | – | – | ✓ | ✓ | ✓ |
 | Pembuat situs, landing page, email visual | ✓ | – | – | – | – | – | – | – | – | ✓ | ✓ | ✓ |
 
-Tagihan langganan dibuat dan dikirim otomatis, tetapi pelanggan membayar sendiri lewat tautan. Kartu tidak didebit otomatis. Situs lengkap dengan banyak halaman dan blog belum ada; yang ada halaman tunggal, email, kelas online, dan forum.
+Tagihan langganan dibuat dan dikirim otomatis. Pelanggan bisa membayar sendiri lewat tautan, atau menyetujui kartunya didebit otomatis lewat Midtrans atau Xendit. Debit otomatis baru jalan setelah penyedia pembayaran menyetujui transaksi berulang di akun Anda. Situsnya punya beranda, menu bertingkat, halaman tanpa batas, blog dengan kategori dan jadwal terbit, domain sendiri, RSS, dan peta situs. Desainnya disusun dari blok, jadi tidak sebebas pembuat situs khusus seperti Wix.
 
 ## Telepon, admin, dan integrasi
 
@@ -151,7 +154,7 @@ Tagihan langganan dibuat dan dikirim otomatis, tetapi pelanggan membayar sendiri
 | Aplikasi Android dan iOS | ◐ | ✓ | – | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Sertifikat keamanan (ISO 27001, SOC 2) | ✗ | ✓ | ✓ | ✓ | ✓ | – | ✓ | ✓ | – | ✓ | – | – |
 
-Aplikasi Android dan iOS sudah ada kodenya di repo ini dan berhasil dibangun, tetapi belum diterbitkan di Play Store atau App Store. Android diuji di emulator, iOS di simulator, dan keduanya belum dicoba di HP sungguhan. Telepon dan call center berjalan di peramban lewat Twilio atau trunk SIP. SSO memakai OpenID Connect (Google Workspace, Microsoft Entra, Okta, dan sejenisnya), belum SAML. Panggilan WhatsApp hanya untuk nomor yang diizinkan Meta.
+Aplikasi Android dan iOS sudah ada kodenya di repo ini dan berhasil dibangun, tetapi belum diterbitkan di Play Store atau App Store. Android diuji di emulator, iOS di simulator, dan keduanya belum dicoba di HP sungguhan. Telepon dan call center berjalan di peramban dan di aplikasi HP, lewat Twilio atau trunk SIP. Layar telepon di aplikasi HP memakai mesin telepon yang sama dengan versi web, dan di iPhone panggilan masuk muncul sebagai notifikasi, bukan layar dering penuh. SSO memakai OpenID Connect atau SAML 2.0. Panggilan WhatsApp hanya untuk nomor yang diizinkan Meta.
 
 ## Yang masih kalah
 
@@ -165,13 +168,24 @@ Aplikasi Android dan iOS sudah ada kodenya di repo ini dan berhasil dibangun, te
 
 ### Masih bisa dikerjakan
 
-1. **Integrasi siap pakai**: 20 aplikasi, sedangkan HubSpot dan Zendesk punya ratusan sampai ribuan. Sisanya lewat Zapier, Make, n8n, API, dan webhook.
-2. **Pemberitahuan HP seketika.** Aplikasi Android dan iOS memeriksa kabar sendiri saat ditutup, di Android tiap sekitar 15 menit. Seketika perlu proyek Firebase dan sertifikat Apple milik Anda. Versi web sudah bisa seketika lewat notifikasi peramban.
-3. **SSO dengan SAML**, untuk perusahaan yang belum memakai OpenID Connect.
-4. **Debit kartu otomatis** untuk langganan. Perlu persetujuan fitur kartu berulang dari Midtrans atau Xendit.
-5. **Tanda tangan kunjungan di aplikasi HP asli**, dan softphone di aplikasi HP. Sekarang keduanya di versi web.
-6. **Pesan dari marketplace lain**, seperti Blibli dan Bukalapak.
-7. **Pembuat situs lengkap** dengan banyak halaman, menu, dan blog.
+1. **Lebih banyak integrasi.** Sekarang 46 aplikasi, sedangkan HubSpot dan Zendesk punya ratusan sampai ribuan. Daftar ini tidak punya akhir, jadi yang dipilih dulu adalah yang paling banyak dipakai bisnis Indonesia dan pelanggan pesaing. Sisanya lewat Zapier, Make, n8n, API, dan webhook.
+2. **Layar dering penuh di iPhone** saat telepon masuk. Perlu CallKit dan sertifikat VoIP dari akun Apple Developer Anda.
+
+Aplikasi yang sudah tersedia di Toko aplikasi:
+
+| Kelompok | Aplikasi |
+|---|---|
+| Akuntansi | Accurate Online, Mekari Jurnal |
+| Toko | WooCommerce, Shopify, Scalev, Lynk.id, Mayar, Chat Blibli |
+| Lead dan formulir | Iklan formulir Meta, Typeform, Tally, Jotform, Google Forms, Calendly |
+| Pemasaran | KIRIM.EMAIL, Mailketing, Mailchimp, Brevo, HubSpot, Klaviyo, MailerLite, ActiveCampaign, Google Analytics 4, TikTok Events API |
+| CRM dan helpdesk lain | Pipedrive, Zendesk, Freshdesk |
+| Tugas dan proyek | ClickUp, Asana, Jira, monday.com |
+| Data dan catatan | Google Sheets, Airtable, Notion, Trello |
+| Pemberitahuan tim | Slack, Discord, Microsoft Teams, Google Chat, Telegram, Lark, ntfy |
+| Otomasi | Zapier, Make, n8n, Pabbly Connect |
+
+OrderOnline bisa disambungkan lewat webhook masuk umum, karena dokumentasi bentuk datanya tidak ditemukan. Moka POS dan majoo belum ada.
 
 ## Harga pesaing yang terbaca
 
@@ -204,5 +218,7 @@ Untuk gambaran saja, dicek 24 Desember 2026. Belum termasuk biaya pesan Meta dan
 
 - Centang fitur per paket di beberapa tabel harga (Qontak, Cekat, OCA, respond.io), karena tabelnya berupa gambar atau tidak termuat.
 - Harga Qiscus, OCA, Pancake, Qontak 360, dan Sociomile.
+- Bentuk data faktur Mekari Jurnal: halaman API-nya tidak bisa dibaca, jadi isinya belum dicocokkan dengan dokumentasi resmi. Tanda tangan permintaannya sudah dicek di dokumentasi resmi.
+- Isi parameter faktur Accurate Online: yang terbaca di dokumentasi hanya cara masuk dan menyimpan barang, jadi fakturnya perlu dicoba dulu di akun percobaan.
 - Situs everpro.id, dan dokumentasi resmi TikTok, TikTok Shop, Shopee, dan Lazada. Penghubung kanal itu ditulis dari pustaka sumber terbuka.
 - Klaim pemasaran pesaing, seperti jumlah kanal atau sertifikat, disalin apa adanya dan tidak diverifikasi.

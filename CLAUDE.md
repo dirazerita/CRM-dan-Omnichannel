@@ -10,6 +10,7 @@ Aplikasi CRM dan omnichannel. Laravel 13, Blade, Alpine, Tailwind 4, MySQL di se
 - Harga, ongkir, dan status bayar selalu dihitung di server. Notifikasi pembayaran wajib diperiksa tanda tangan dan jumlahnya.
 - Alamat dari pengguna dipanggil lewat `App\Support\SafeHttp`, yang menolak alamat jaringan internal.
 - Rahasia disimpan lewat `Workspace::putSecrets` atau `Channel::credentials` (terenkripsi), tidak pernah di repo.
+- Sesi dari aplikasi HP (`phone_only`) hanya boleh membuka rute `phone.*`.
 - Hosting tujuan tidak punya proses latar. Kiriman keluar memakai `defer()`, dan pekerjaan berkala masuk `App\Services\Scheduler`.
 
 ## Letak kode
@@ -23,11 +24,13 @@ Aplikasi CRM dan omnichannel. Laravel 13, Blade, Alpine, Tailwind 4, MySQL di se
 | AI | `app/Ai` (`Llm` pintu ke model, `Toolbox` alat, `Knowledge` pencarian) |
 | Kejadian dan webhook keluar | `app/Services/EventBus.php` |
 | Call center dan panggilan WhatsApp | `app/Voice` (`CallFlow` alur, `Switchboard` antrean, `*Gateway` penyedia) |
-| Toko aplikasi | `app/Integrations` (`Catalog` daftar, `Sender` kirim, `Shops` WooCommerce dan Shopify) |
+| Toko aplikasi | `app/Integrations` (`Catalog` daftar, `Sender` kirim, `Receiver` terima lead dan pesanan, `Accounting` Accurate dan Jurnal, `Shops` WooCommerce dan Shopify) |
 | Toko, stok, marketplace, pembayaran, langganan, booking, broadcast, SLA, kelas | `app/Services` |
 | Tanya data | `app/Services/DataQuery.php` |
 | Blok halaman dan email | `app/Support/PageBlocks.php`, tampilan di `resources/views/site` |
-| SSO, batas paket penyewa | `app/Support/{Oidc,Quota}.php` |
+| Situs, menu, blog, domain sendiri | `app/Support/Site.php`, `PublicSite/SiteController`, `Middleware/SiteDomain` |
+| SSO, batas paket penyewa | `app/Support/{Oidc,Saml,Quota}.php` |
+| Debit kartu langganan, notifikasi Firebase dan Apple | `app/Services/{AutoCharge,AppPush}.php` |
 | Aplikasi HP | `android` (Kotlin, Compose), `ios` (SwiftUI, XcodeGen), jalur data `Api/MobileController` |
 | Halaman publik dan webhook masuk | `app/Http/Controllers/PublicSite` |
 | Isi halaman Pengaturan | `app/Support/SettingSections.php` |
@@ -39,6 +42,7 @@ Menambah kanal: buat kelas driver, daftarkan di `ChannelTypes`, lalu tambah uji 
 
 - Direktif yang menempel pada huruf tidak dikompilasi. Beri spasi sebelum `@`.
 - Variabel template seperti `{{nama}}` ditulis `@{{nama}}` di isi halaman, dan `tv('nama')` di atribut komponen.
+- Laravel membagikan variabel `$app` ke semua tampilan, jadi jangan memakai nama itu untuk penanda sendiri.
 - Ikon: `<x-i name="...">`. Setelah memakai ikon atau kelas baru, jalankan `npm run build`. Ikon yang namanya hanya ada di larik PHP didaftarkan dengan komentar `@icons(nama, nama)`.
 
 ## Uji

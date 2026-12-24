@@ -15,15 +15,15 @@ Satu aplikasi untuk semua chat pelanggan, penjualan, layanan, toko, dan pemasara
 - **Omnichannel**: 21 penghubung kanal dalam satu inbox. WhatsApp resmi, Fonnte, Wablas, Instagram, Messenger, Telegram, LINE, Viber, TikTok, X, WeChat, ulasan Google, TikTok Shop dan Tokopedia, Shopee, Lazada, email biasa, email Microsoft 365, dua layanan SMS, live chat website, dan kanal kustom.
 - **WhatsApp lengkap**: template, tombol, carousel, formulir (Flows), grup, satu nomor di HP dan API, dan panggilan suara.
 - **Call center**: telepon di peramban, menu suara (IVR), antrean, daftar telepon otomatis, papan pantau, dengar dan bisiki petugas, rekaman, dan agen suara AI.
-- **Aplikasi HP**: Android (Kotlin, Compose) dan iOS (SwiftUI) di folder `android` dan `ios`.
+- **Aplikasi HP**: Android (Kotlin, Compose) dan iOS (SwiftUI) di folder `android` dan `ios`, dengan notifikasi seketika, layar telepon, dan tanda tangan pelanggan.
 - **Inbox**: pembagian chat otomatis, catatan internal, balasan cepat, makro, pesan terjadwal, batal kirim, SLA, dan tanda siapa yang sedang membuka chat.
 - **AI**: agen AI yang bisa mengecek pesanan, membuat pesanan, booking, dan tiket. Ada persetujuan manusia, jejak langkah, soal uji, dan daftar pertanyaan yang gagal dijawab. Pesan suara diubah menjadi teks, dan laporan bisa ditanya dengan bahasa biasa.
 - **Alur bot dan otomasi**: pembuat alur seret dan sambung dengan riwayat versi, 28 kejadian, dan 30 aksi.
 - **CRM**: kontak, perusahaan, pipeline, skor lead, penawaran dengan tanda tangan, target, komisi, prediksi menang, tugas, pemindai kartu nama, serta kunjungan sales dengan GPS, rute, dan tanda tangan pelanggan.
 - **Layanan**: tiket, pusat bantuan, portal pelanggan, survei CSAT, NPS, dan CES, penilaian mutu chat, dan forum komunitas.
-- **Toko**: katalog dengan variasi, banyak gudang, label kirim, checkout, ongkir, Midtrans, Xendit, transfer manual, voucher, loyalti, booking, langganan, kelas online, serta sinkron stok dan pesanan marketplace.
-- **Pemasaran**: broadcast dengan uji A/B, segmen, rangkaian pesan, pembuat landing page dan email, formulir lead, tautan chat, dan laporan iklan sampai pembelian.
-- **Admin**: banyak bisnis dalam satu pemasangan, peran kustom, paket untuk penyewa, kode dua langkah, SSO, batas alamat IP, log audit, API, webhook, server MCP, dan toko aplikasi berisi 20 integrasi.
+- **Toko**: katalog dengan variasi, banyak gudang, label kirim, checkout, ongkir, Midtrans, Xendit, transfer manual, voucher, loyalti, booking, langganan dengan debit kartu otomatis, kelas online, serta sinkron stok dan pesanan marketplace.
+- **Pemasaran**: broadcast dengan uji A/B, segmen, rangkaian pesan, pembuat situs dengan menu, blog, dan domain sendiri, desain email, formulir lead, tautan chat, dan laporan iklan sampai pembelian.
+- **Admin**: banyak bisnis dalam satu pemasangan, peran kustom, paket untuk penyewa, kode dua langkah, SSO (OpenID Connect dan SAML), batas alamat IP, log audit, API, webhook, server MCP, dan toko aplikasi berisi 46 integrasi.
 
 Perbandingan jujur dengan 44 produk pesaing, termasuk yang masih kalah, ada di [docs/perbandingan-pesaing.md](docs/perbandingan-pesaing.md).
 
@@ -66,7 +66,7 @@ Yang seru dicoba pertama:
 1. **Simulator** (ikon labu di Inbox): berpura-pura menjadi pelanggan, lihat bot dan AI menjawab.
 2. **Live chat**: menu Pengaturan > Kanal chat > Live chat website > Coba.
 3. **Telepon**: menu Telepon > Telepon latihan, menelepon sebagai pelanggan tanpa akun apa pun.
-4. **Halaman**: menu Halaman & email, ubah isinya, lalu buka `/h/toko-kopi-nusa/kopi-kantor`.
+4. **Situs**: menu Situs & email, ubah isinya, lalu buka `/situs/toko-kopi-nusa` dan blognya di `/situs/toko-kopi-nusa/blog`.
 5. **Toko**: buka `/toko/toko-kopi-nusa`, belanja, lalu bayar simulasi.
 
 ## Memasang di Hostinger
@@ -109,7 +109,9 @@ Shared hosting cukup, asalkan ada PHP 8.3 dan MySQL. Tidak perlu VPS dan tidak p
    ```
 
 7. **Akun pertama**: buka alamat aplikasi, daftar sebagai pemilik bisnis, lalu ubah `ALLOW_REGISTRATION=false` dan jalankan `php artisan optimize` lagi.
-8. **Notifikasi HP** (opsional): jalankan `php artisan crm:vapid`, salin hasilnya ke `.env`, lalu `php artisan optimize`.
+8. **Notifikasi di peramban** (opsional): jalankan `php artisan crm:vapid`, salin hasilnya ke `.env`, lalu `php artisan optimize`.
+
+Notifikasi seketika untuk aplikasi Android dan iOS diatur di menu Pengaturan > Operator server, lihat [pendaftaran](docs/pendaftaran-kanal.md#notifikasi-aplikasi-hp). Domain sendiri untuk situs penyewa cukup diparkir ke folder yang sama, lalu ditulis di menu Situs & email > Menu dan domain.
 
 Simpan salinan `APP_KEY` di tempat aman. Semua kunci kanal dienkripsi dengan kunci itu dan tidak bisa dibuka tanpanya.
 
@@ -132,7 +134,9 @@ Setiap kanal memakai akun bisnis Anda sendiri. Langkah lengkapnya ada di [docs/p
 | X, WeChat, ulasan Google, Microsoft 365 | Situs masing-masing | Sedang sampai sulit, X berbayar per pesan |
 | Telepon dan call center | Twilio, atau trunk SIP sendiri | Sedang, nomor Indonesia perlu dokumen usaha |
 | Aplikasi HP di toko aplikasi | Google Play Console dan Apple Developer | Berbayar, dengan akun milik Anda |
+| Notifikasi seketika di aplikasi HP | Firebase dan Apple Developer | Firebase gratis, Apple berbayar |
 | Pembayaran | Midtrans atau Xendit | Perlu verifikasi usaha |
+| Debit kartu otomatis | Midtrans atau Xendit | Perlu persetujuan transaksi berulang |
 | AI | Anthropic atau layanan lain yang cocok | Mudah, bayar sesuai pemakaian |
 
 ## Kenapa aplikasi web Laravel
@@ -143,7 +147,7 @@ Setiap kanal memakai akun bisnis Anda sendiri. Langkah lengkapnya ada di [docs/p
 
 ## Aplikasi Android dan iOS
 
-Keduanya aplikasi asli yang meminta alamat server saat pertama dibuka, lalu masuk dengan akun yang sama. Isinya ringkasan, inbox dan balas chat, kontak, pipeline, tugas, telepon, dan kunjungan. Menu lain dibuka lewat web.
+Keduanya aplikasi asli yang meminta alamat server saat pertama dibuka, lalu masuk dengan akun yang sama. Pengguna SSO masuk dengan kode sambung dari menu Profil di web. Isinya ringkasan, inbox dan balas chat, kontak, pipeline, tugas, telepon, serta kunjungan dengan tanda tangan pelanggan. Menu lain dibuka lewat web.
 
 **Android** (butuh JDK 17 dan Android SDK):
 
@@ -162,7 +166,7 @@ xcodegen generate
 open CRM.xcodeproj
 ```
 
-Pilih tim Apple Developer Anda di Xcode sebelum memasang ke iPhone.
+Pilih tim Apple Developer Anda di Xcode sebelum memasang ke iPhone. Notifikasi seketika di iPhone butuh akun Apple Developer berbayar. Tanpa itu aplikasi tetap jalan dan memeriksa kabar sendiri.
 
 APK percobaan dan gambar layarnya juga dibuat otomatis oleh GitHub Actions "Aplikasi HP".
 
@@ -172,7 +176,7 @@ APK percobaan dan gambar layarnya juga dibuat otomatis oleh GitHub Actions "Apli
 php artisan test
 ```
 
-GitHub Actions menjalankan uji yang sama di SQLite (PHP 8.3) dan MySQL 8 (PHP 8.4) setiap ada perubahan. Uji itu membuka semua halaman, memeriksa pemisahan data antar bisnis, izin tiap peran, bentuk pesan ke-21 kanal, telepon, pembayaran, marketplace, langganan, booking, bot, AI, broadcast, SLA, SSO, integrasi, API, dan live chat.
+GitHub Actions menjalankan uji yang sama di SQLite (PHP 8.3) dan MySQL 8 (PHP 8.4) setiap ada perubahan. Uji itu membuka semua halaman, memeriksa pemisahan data antar bisnis, izin tiap peran, bentuk pesan ke-21 kanal, telepon, pembayaran, marketplace, langganan, booking, bot, AI, broadcast, SLA, SSO, debit kartu, notifikasi HP, situs, integrasi, API, dan live chat.
 
 ## Untuk pengembang
 
