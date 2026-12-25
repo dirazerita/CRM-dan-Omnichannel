@@ -73,6 +73,8 @@ Yang seru dicoba pertama:
 
 Shared hosting cukup, asalkan ada PHP 8.3 dan MySQL. Tidak perlu VPS dan tidak perlu proses yang jalan terus.
 
+Cara tercepat memakai paket siap pasang `crm-omnichannel-web` dari halaman [Releases](https://github.com/dirazerita/CRM-dan-Omnichannel/releases). Semua pustakanya sudah ada di dalam, jadi pada langkah 2 cukup unggah dan ekstrak di luar `public_html`, tanpa Composer. Isinya ada di folder `crm-omnichannel`, jadi ganti `~/crm` di langkah lain dengan `~/crm-omnichannel`.
+
 1. **Basis data**: buat database MySQL di hPanel, catat nama, pengguna, dan kata sandinya.
 2. **Berkas**: taruh proyek di luar `public_html`, misalnya `~/crm`, lewat Git atau SSH. Jalankan `composer install --no-dev --optimize-autoloader`.
 3. **Alamat**: arahkan domain atau subdomain ke folder `~/crm/public`. Bila folder tujuan tidak bisa diganti, hapus folder domain yang masih kosong lalu buat tautan: `ln -s ~/crm/public ~/domains/domain-anda/public_html`.
@@ -115,7 +117,9 @@ Notifikasi seketika untuk aplikasi Android dan iOS diatur di menu Pengaturan > P
 
 Simpan salinan `APP_KEY` di tempat aman. Semua kunci kanal dienkripsi dengan kunci itu dan tidak bisa dibuka tanpanya.
 
-Untuk memperbarui: `git pull`, `composer install --no-dev -o`, `php artisan migrate --force`, lalu `php artisan optimize`.
+Untuk memperbarui paket siap pasang: cadangkan basis data, timpa berkas lama dengan isi paket baru tanpa menghapus `.env` dan `storage`, lalu jalankan `php artisan migrate --force` dan `php artisan optimize`.
+
+Untuk memperbarui lewat Git: `git pull`, `composer install --no-dev -o`, `php artisan migrate --force`, lalu `php artisan optimize`.
 
 Langkah Hostinger ini ditulis dari kebutuhan aplikasinya dan belum dicoba langsung di akun Hostinger.
 
@@ -168,7 +172,7 @@ open CRM.xcodeproj
 
 Pilih tim Apple Developer Anda di Xcode sebelum memasang ke iPhone. Notifikasi seketika di iPhone butuh akun Apple Developer berbayar. Tanpa itu aplikasi tetap jalan dan memeriksa kabar sendiri.
 
-APK percobaan dan gambar layarnya juga dibuat otomatis oleh GitHub Actions "Aplikasi HP".
+APK percobaan ada di halaman [Releases](https://github.com/dirazerita/CRM-dan-Omnichannel/releases). APK dan gambar layar terbaru juga dibuat otomatis oleh GitHub Actions "Aplikasi HP".
 
 ## Pengujian
 
@@ -177,6 +181,10 @@ php artisan test
 ```
 
 GitHub Actions menjalankan uji yang sama di SQLite (PHP 8.3) dan MySQL 8 (PHP 8.4) setiap ada perubahan. Uji itu membuka semua halaman, memeriksa pemisahan data antar bisnis, izin tiap peran, bentuk pesan ke-21 kanal, telepon, pembayaran, marketplace, langganan, booking, bot, AI, broadcast, SLA, SSO, debit kartu, notifikasi HP, situs, integrasi, API, dan live chat.
+
+## Membuat rilis
+
+Tulis catatannya di `docs/rilis/v<versi>.md`, lalu jalankan GitHub Actions "Rilis" dengan versi itu. Alurnya mengulang semua uji, membuat paket web, memasangnya di folder kosong dengan MySQL dan MariaDB, lalu menerbitkan rilis beserta `SHA256SUMS`. Rilis tidak terbit bila ada satu uji yang gagal.
 
 ## Untuk pengembang
 

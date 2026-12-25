@@ -1,0 +1,84 @@
+name: Rilis
+
+on:
+  workflow_dispatch:
+    inputs:
+      versi: { description: 'Versi tanpa huruf v, misalnya 1.0.0-beta.1', required: true }
+
+permissions:
+  contents: read
+
+jobs:
+  uji:
+    uses: ./.github/workflows/uji.yml
+  hp:
+    uses: ./.github/workflows/hp.yml
+
+  paket:
+    runs-on: ubuntu-latest
+    env: { VERSI: '${{ inputs.versi }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          [[ "$VERSI" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[a-z]+\.[0-9]+)?$ ]] && test -f "docs/rilis/v$VERSI.md"
+          grep -q "versionName = \"$VERSI\"" android/app/build.gradle.kts
+          grep -qF 'Dibuat Oleh : Harindra Darmawan. Powered By Vibetool.Id' "docs/rilis/v$VERSI.md"
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: '8.3', extensions: 'gd, intl, zip, bcmath', coverage: none }
+      - run: scripts/rilis/paket.sh "$VERSI" hasil
+      - uses: actions/upload-artifact@v4
+        with: { name: paket-web, path: hasil/*.zip, if-no-files-found: error }
+
+  # Pasang paketnya di folder kosong, dengan dua jenis basis data yang umum di hosting.
+  pasang:
+    needs: paket
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { php: '8.3', db: 'mysql:8.0' }
+          - { php: '8.4', db: 'mariadb:11.8' }
+    services:
+      db:
+        image: ${{ matrix.db }}
+        env: { MYSQL_ROOT_PASSWORD: uji, MARIADB_ROOT_PASSWORD: uji, MYSQL_DATABASE: crm, MARIADB_DATABASE: crm }
+        ports: ['3306:3306']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: '${{ matrix.php }}', extensions: 'pdo_mysql, gd, intl, zip, bcmath', coverage: none }
+      - uses: actions/download-artifact@v4
+        with: { name: paket-web, path: hasil }
+      - env: { DB_CONNECTION: mysql, DB_HOST: 127.0.0.1, DB_PORT: '3306', DB_DATABASE: crm, DB_USERNAME: root, DB_PASSWORD: uji }
+        run: |
+          for i in $(seq 1 60); do php -r 'new PDO("mysql:host=127.0.0.1;dbname=crm", "root", "uji");' 2>/dev/null && break; sleep 2; done
+          scripts/rilis/uji-paket.sh hasil/*.zip
+
+  terbit:
+    needs: [uji, hp, paket, pasang]
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    env:
+      VERSI: ${{ inputs.versi }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: paket-web, path: hasil }
+      - uses: actions/download-artifact@v4
+        with: { name: apk-teruji, path: apk }
+      - uses: actions/download-artifact@v4
+        with: { name: ios-simulator, path: ios-sim }
+      - run: |
+          mv apk/app-debug.apk "hasil/crm-omnichannel-android-$VERSI.apk"
+          mv ios-sim/simulator-iphone.zip "hasil/crm-omnichannel-iphone-simulator-$VERSI.zip"
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/apksigner" verify --print-certs "hasil/crm-omnichannel-android-$VERSI.apk"
+          "$BT/aapt2" dump badging "hasil/crm-omnichannel-android-$VERSI.apk" | grep -E "^package|sdkVersion|application-label:"
+          ! unzip -Z1 "hasil/crm-omnichannel-android-$VERSI.apk" | grep -iE '\.(jks|keystore|p8|env)$|google-services'
+          ! unzip -Z1 "hasil/crm-omnichannel-iphone-simulator-$VERSI.zip" | grep -iE '\.(p8|p12|mobileprovision|env)$'
+          cd hasil && sha256sum * > SHA256SUMS && cat SHA256SUMS && ls -l
+      - run: |
+          PRA=""; [[ "$VERSI" == *-* ]] && PRA="--prerelease"
+          gh release create "v$VERSI" hasil/* --target "$GITHUB_SHA" --title "CRM dan Omnichannel Chat v$VERSI" --notes-file "docs/rilis/v$VERSI.md" $PRA

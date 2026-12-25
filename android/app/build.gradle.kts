@@ -19,7 +19,7 @@ android {
         minSdk = 26
         targetSdk = 36
         versionCode = 1
-        versionName = "1.0.0"
+        versionName = "1.0.0-beta.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Alamat server bawaan di layar masuk. Isi dengan -Pserver=https://crm.bisnisanda.com saat membangun.
         buildConfigField("String", "SERVER", "\"${(findProperty("server") as String?) ?: ""}\"")

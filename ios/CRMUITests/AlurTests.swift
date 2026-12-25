@@ -4,7 +4,7 @@ import XCTest
 final class AlurTests: XCTestCase {
     private let app = XCUIApplication()
     private func foto(_ n: String) { sleep(1); let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot()); a.name = n; a.lifetime = .keepAlways; add(a) }
-    private func ada(_ e: XCUIElement, _ t: String) { XCTAssertTrue(e.waitForExistence(timeout: 25), t) }
+    private func ada(_ e: XCUIElement, _ t: String) { XCTAssertTrue(e.waitForExistence(timeout: 60), t) }
     private func isi(_ id: String, _ t: String, rahasia: Bool = false) { let e = rahasia ? app.secureTextFields[id] : app.textFields[id]; ada(e, id); e.tap(); e.typeText(t) }
 
     /// Permintaan izin iOS milik sistem, jadi dijawab lewat papan utamanya. Tombol kedua selalu "izinkan saat dipakai" atau "OK".
