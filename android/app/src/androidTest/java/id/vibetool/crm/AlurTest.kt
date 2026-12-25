@@ -122,7 +122,8 @@ class AlurTest {
         foto("8b-layar-telepon")
         hp.pressBack()
         // Layar telepon adalah jendela sendiri. Sentuhan ditolak selama jendela itu belum benar-benar tertutup.
-        r.waitUntil(20_000) { hp.findObject(By.text("Wait"))?.click(); !hp.hasObject(By.textContains("Terima telepon masuk")) }
+        // Kedua layar punya tombol Kembali, jadi tunggu isi layar utama dulu supaya yang ditekan bukan milik layar telepon.
+        r.waitUntil(30_000) { hp.findObject(By.text("Wait"))?.click(); r.onAllNodesWithText("Buka layar telepon").fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty() }
         hp.waitForIdle()
         tekan { r.onNodeWithContentDescription("Kembali").performClick() }
         r.waitUntilAtLeastOneExists(hasText("Kunjungan"), 20_000)
